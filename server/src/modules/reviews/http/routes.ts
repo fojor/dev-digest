@@ -3,7 +3,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { RunEvent } from '@devdigest/shared';
 import type { RequestContext } from '../../_shared/context.js';
 import { IdParams } from '../../_shared/schemas.js';
-import { ReviewRunBody } from './schemas.js';
+import { ReviewRunBody, SmartDiffResponseSchema } from './schemas.js';
+import { presentSmartDiff } from './presenter.js';
 import type { ReviewService } from '../application/service.js';
 
 export interface ReviewsRouteDeps {
@@ -22,6 +23,7 @@ export interface ReviewsRouteDeps {
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
+ *   GET    /pulls/:id/smart-diff                       → files grouped by role + finding lines (no model call)
  *   POST   /findings/:id/(accept|dismiss)              → finding actions
  */
 const FINDING_ACTIONS = ['accept', 'dismiss'] as const;
@@ -143,6 +145,16 @@ export async function registerReviewsRoutes(
     const { workspaceId } = await context(req);
     return service.reviewsForPull(workspaceId, req.params.id);
   });
+
+  // ---- Smart Diff: role groups + finding lines (model-free read) -----------
+  app.get(
+    '/pulls/:id/smart-diff',
+    { schema: { params: IdParams, response: { 200: SmartDiffResponseSchema } } },
+    async (req) => {
+      const { workspaceId } = await context(req);
+      return presentSmartDiff(await service.smartDiff(workspaceId, req.params.id));
+    },
+  );
 
   // ---- Delete a whole review run (one agent's pass) + its findings --------
   app.delete('/reviews/:id', { schema: { params: IdParams } }, async (req) => {

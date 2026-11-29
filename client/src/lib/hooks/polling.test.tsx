@@ -111,3 +111,32 @@ describe("usePrActiveRuns polling", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("usePrActiveRuns invalidation when a run settles", () => {
+  const active = [{ run_id: "r1", agent_id: "a1", agent_name: "Sec", ran_at: null }];
+
+  it("invalidates reviews and runs when the active list goes [run1] → []", async () => {
+    fetchMock.mockResolvedValueOnce(json(active)).mockImplementation(async () => json([]));
+    const spy = vi.spyOn(qc, "invalidateQueries");
+
+    renderHook(() => usePrActiveRuns("p1"), { wrapper });
+    await advance(0);
+    expect(spy).not.toHaveBeenCalled();
+
+    await advance(4000);
+    const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
+    expect(keys).toContainEqual(["reviews", "p1"]);
+    expect(keys).toContainEqual(["pr-runs", "p1"]);
+  });
+
+  it("does not invalidate while the list keeps the same run", async () => {
+    fetchMock.mockImplementation(async () => json(active));
+    const spy = vi.spyOn(qc, "invalidateQueries");
+
+    renderHook(() => usePrActiveRuns("p1"), { wrapper });
+    await advance(0);
+    await advance(4000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(spy).not.toHaveBeenCalled();
+  });
+});

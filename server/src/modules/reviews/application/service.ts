@@ -7,6 +7,8 @@ import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor } from './run-executor.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
+import { smartDiffForPull } from './smart-diff.js';
+import type { SmartDiffView } from '../domain/smart-diff/types.js';
 
 // Re-export DTO types + converters for backward-compatible imports from
 // './service.js' (these previously lived here; logic now in ./helpers.ts).
@@ -156,6 +158,11 @@ export class ReviewService {
   // ===========================================================================
   // Reads
   // ===========================================================================
+
+  /** Files of a PR grouped by role, with the finding lines of the latest review per agent. */
+  smartDiff(workspaceId: string, prId: string): Promise<SmartDiffView> {
+    return smartDiffForPull(this.repo, workspaceId, prId);
+  }
 
   async reviewsForPull(workspaceId: string, prId: string): Promise<ReviewDto[]> {
     const pull = await this.repo.getPull(workspaceId, prId);

@@ -15,6 +15,7 @@ import { PrDetailHeader } from "../PrDetailHeader";
 import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
+import { useElementHeight } from "./hooks/useElementHeight";
 import RunTraceDrawer from "../RunTraceDrawer";
 import { usePullDetail, usePulls } from "@/lib/hooks";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,6 +40,7 @@ export function PrDetailView() {
   const router = useRouter();
   const { repoId, number } = params;
   const { activeRepo } = useActiveRepo();
+  const [headerRef, headerHeight] = useElementHeight<HTMLDivElement>();
   const repoNotFound = useRepoNotFound(repoId);
   // The route is keyed by PR number, but every PR API is keyed by the row's
   // uuid — resolve number → uuid via the (cached) pulls list before fetching.
@@ -133,6 +135,7 @@ export function PrDetailView() {
   return (
     <AppShell crumb={crumb}>
       <PrDetailHeader
+        ref={headerRef}
         pr={pr}
         prId={prId}
         tab={tab}
@@ -179,6 +182,9 @@ export function PrDetailView() {
             filesCount={pr.files_count}
             files={pr.files}
             canComment={pr.status === "open"}
+            repoFullName={repoFullName}
+            headSha={pr.head_sha}
+            stickyTop={headerHeight}
           />
         )}
       </div>

@@ -55,6 +55,8 @@ export interface RepoCoordinates {
 export interface PrFilePatch {
   path: string;
   patch: string | null;
+  additions: number;
+  deletions: number;
 }
 
 /** One agent's persisted review of a PR. */

@@ -220,6 +220,41 @@ d('A2 reviews + agents (Testcontainers pg)', () => {
     await app.close();
   });
 
+  it('smart-diff: 200 before any review, finding line after a run, unknown id → 404', async () => {
+    const app = await appWith(REVIEW_FIXTURE);
+    const { pr } = await setupRepoAndPr(pg.handle.db, workspaceId);
+
+    const before = await app.inject({ method: 'GET', url: `/pulls/${pr.id}/smart-diff` });
+    expect(before.statusCode).toBe(200);
+    expect(before.json().groups[0].role).toBe('core');
+    expect(before.json().groups[0].files[0].finding_lines).toEqual([]);
+
+    const agent = (
+      await app.inject({
+        method: 'POST',
+        url: '/agents',
+        payload: { name: 'SmartDiff', provider: 'openai', model: 'gpt-4.1', system_prompt: 'sec' },
+      })
+    ).json();
+    await app.inject({ method: 'POST', url: `/pulls/${pr.id}/review`, payload: { agentId: agent.id } });
+    await waitForPrRuns(pg.handle.db, pr.id, { expected: 1 });
+
+    const after = (await app.inject({ method: 'GET', url: `/pulls/${pr.id}/smart-diff` })).json();
+    const file = after.groups.flatMap((g: { files: { path: string }[] }) => g.files).find(
+      (f: { path: string }) => f.path === 'src/config.ts',
+    );
+    expect(file.finding_lines).toEqual([11]);
+
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/pulls/00000000-0000-4000-8000-000000000000/smart-diff',
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json().error.code).toBe('pull_not_found');
+
+    await app.close();
+  });
+
   it('a run that fails before any LLM call completes records no cost (null, not 0)', async () => {
     class FailingLLM extends MockLLMProvider {
       override async completeStructured<T>(): Promise<never> {

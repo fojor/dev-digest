@@ -29,6 +29,7 @@ describe("query key factories keep the legacy key literals", () => {
     expect(reviewQueries.runs("p1").queryKey).toEqual(["pr-runs", "p1"]);
     expect(reviewQueries.forPull("p1").queryKey).toEqual(["reviews", "p1"]);
     expect(reviewQueries.comments("p1").queryKey).toEqual(["pr-comments", "p1"]);
+    expect(reviewQueries.smartDiff("p1").queryKey).toEqual(["smart-diff", "p1"]);
   });
 
   it("repo-intel", () => {

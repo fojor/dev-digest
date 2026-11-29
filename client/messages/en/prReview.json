@@ -58,13 +58,26 @@
   },
   "smartDiff": {
     "coreLabel": "Core",
+    "testsLabel": "Tests",
     "wiringLabel": "Wiring",
+    "docsLabel": "Docs",
     "boilerplateLabel": "Boilerplate",
     "largeTitle": "This PR is large ({lines} changed lines)",
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
     "filesCount": "{count} files",
     "findingLines": "{count} finding-lines",
-    "groupedByRole": "Smart Diff · grouped by role"
+    "groupedByRole": "Smart Diff · grouped by role",
+    "originalOrder": "Original order",
+    "filesWithFindings": "{count} files with findings",
+    "fileHasFindings": "Has review findings",
+    "reviewNotRun": "Review not run yet",
+    "findingsOutsideDiff": "Findings on lines outside this diff",
+    "severity": {
+      "CRITICAL": "blocker",
+      "WARNING": "warning",
+      "SUGGESTION": "suggestion",
+      "INFO": "info"
+    }
   },
   "list": {
     "breadcrumb": "Pull Requests",
@@ -141,5 +154,11 @@
     "deleteConfirm": "Delete this \"{agent}\" review run and its findings?",
     "agentConfirmFallback": "agent",
     "delete": "Delete this review run"
+  },
+  "diffTab": {
+    "filesChanged": "Files changed · {count} files",
+    "showComments": "Show comments ({count})",
+    "hideComments": "Hide comments ({count})",
+    "commentPostFailed": "Couldn't post the comment to GitHub."
   }
 }
