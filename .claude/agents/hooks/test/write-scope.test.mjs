@@ -16,7 +16,7 @@ const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'write-scope-
 const projectDir = path.join(base, 'repo');
 const scratch = path.join(base, 'scratchpad');
 for (const d of ['client/src/app/skills/_components/SkillCard', 'server/test/helpers', 'server/src/modules/repo-intel',
-  'reviewer-core/test', 'docs/features/run-cost', 'docs/adr', 'docs/plans', 'docs/agent-prompts', scratch]) {
+  'reviewer-core/test', 'docs/features/run-cost', 'docs/adr', 'docs/features/agents', 'docs/agent-prompts', scratch]) {
   fs.mkdirSync(path.isAbsolute(d) ? d : path.join(projectDir, d), { recursive: true });
 }
 after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -48,13 +48,14 @@ const table = [
   ['docs', 'server/README.md', true],
   ['docs', 'server/src/modules/repo-intel/README.md', true],
   ['docs', 'TESTING.md', true],
+  ['docs', 'docs/features/agents/spec.md', true],
   ['docs', 'docs/agent-prompts/README.md', true],
   ['docs', 'docs/ONBOARDING.md', true],
   // docs deny
   ['docs', 'CLAUDE.md', false],
   ['docs', 'server/CLAUDE.md', false],
   ['docs', 'INSIGHTS.md', false],
-  ['docs', 'docs/plans/lab-03.md', false],
+  ['docs', 'docs/improvement-plan.md', false],
   ['docs', 'docs/research/x.md', false],
   ['docs', 'docs/demos/lab-02.md', false],
   ['docs', 'docs/agent-prompts/security-reviewer.md', false],

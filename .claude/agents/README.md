@@ -9,12 +9,12 @@ it may do and what goes in and out. The rules themselves live in the agent files
 | Agent | Responsibility | Writes? | Model | Input | Output |
 |-------|----------------|---------|-------|-------|--------|
 | [researcher](researcher.md) | Answers one concrete question from the repo or external sources, with evidence | No | `sonnet` | A question (repo / external / both) | Research report: TL;DR, findings with evidence, "Not found", sources |
-| [planner](planner.md) | Turns a task into a structured Development Plan that fits the architecture and the implementer's skills | No | `opus`, effort `high` | A task (feature / bug) | Development Plan (markdown) → saved by the caller to `docs/plans/<branch>.md` |
-| [implementer](implementer.md) | Executes a READY plan in backend and frontend, runs the package checks, self-checks its diff | Code + the plan's tests | `sonnet` | Path to `docs/plans/<branch>.md` | Uncommitted changes in the working tree + Implementation Report |
-| [test-writer](test-writer.md) | Writes tests that can fail: reproduce a bug before the fix, fill test gaps after the implementer, or cover existing code on request | Test files only (hook) | `sonnet` | Bug / plan path + item IDs / files | Test files + Test Report |
-| [architecture-reviewer](architecture-reviewer.md) | Runs the architecture gates, then reviews the diff for layering rules no tool enforces | No | `opus`, effort `high` | Base ref, optional plan path | Architecture Review (verdict, gates, A… findings) |
-| [plan-verifier](plan-verifier.md) | Checks the finished change against every plan item and requirement, with evidence and re-run checks | No | `opus`, effort `high` | Plan path, optional request / Implementation Report | Plan Verification Report (traceability matrix, verdict) |
-| [doc-writer](doc-writer.md) | Turns the plan, reports and code into docs in the right `docs/` section, with Mermaid diagrams | Markdown docs only (hook) | `sonnet` | Plan path + reports, slug, files or materials | Docs changes + Doc Report |
+| [planner](planner.md) | Turns a task into a feature spec with an implementation plan that fits the architecture and the implementer's skills | No | `opus`, effort `high` | A task (feature / bug) | Feature spec (markdown) → saved by the caller to `docs/features/<slug>/spec.md` |
+| [implementer](implementer.md) | Executes the implementation plan (§8) of a `ready` spec in backend and frontend, runs the package checks, self-checks its diff | Code + the plan's tests | `sonnet` | Path to `docs/features/<slug>/spec.md` | Uncommitted changes in the working tree + Implementation Report |
+| [test-writer](test-writer.md) | Writes tests that can fail: reproduce a bug before the fix, fill test gaps after the implementer, or cover existing code on request | Test files only (hook) | `sonnet` | Bug / spec path + item IDs / files | Test files + Test Report |
+| [architecture-reviewer](architecture-reviewer.md) | Runs the architecture gates, then reviews the diff for layering rules no tool enforces | No | `opus`, effort `high` | Base ref, optional spec path | Architecture Review (verdict, gates, A… findings) |
+| [plan-verifier](plan-verifier.md) | Checks the finished change against every spec item (AC, C, S) and requirement, with evidence and re-run checks | No | `opus`, effort `high` | Spec path, optional request / Implementation Report | Plan Verification Report (traceability matrix, verdict) |
+| [doc-writer](doc-writer.md) | Turns the spec, reports and code into docs in the right `docs/` section (incl. the spec's implementation record), with Mermaid diagrams | Markdown docs only (hook) | `sonnet` | Spec path + reports, slug, files or materials | Docs changes + Doc Report |
 
 Security review and `/pr-self-review` are not part of this set; they run after it, by a separate agent
 or by the user.
@@ -22,11 +22,11 @@ or by the user.
 ## Flow
 
 ```
-task ──► planner ──► Development Plan ──(main session saves)──► docs/plans/<branch>.md
-                                                                 │  user approves, Status: READY
+task ──► planner ──► feature spec ──(main session saves)──► docs/features/<slug>/spec.md
+                                                                 │  user approves, Status: ready
   bug fix? ── test-writer [reproduce] ── failing test (RED) ─────┤
                                                                  ▼
-                       Implementation Report ◄── implementer ◄── plan path
+                       Implementation Report ◄── implementer ◄── spec path
                                 │
                 ┌───────────────┴────────────────┐   (parallel, read-only, fresh context)
                 ▼                                ▼
@@ -35,22 +35,34 @@ task ──► planner ──► Development Plan ──(main session saves)─�
                 │ NOT MET → implementer · missing tests → test-writer [gap-fill] → re-run plan-verifier
                 │ CRITICAL → implementer (fix) → re-run architecture-reviewer
                 ▼
-           doc-writer ──► docs diff + Doc Report
+           doc-writer ──► spec → implementation record, other docs + Doc Report
                 ▼
       security review · /pr-self-review · PR (by the user)
 
 researcher — on demand at any point, when facts are needed (docs, versions, how something works).
 ```
 
-Agents never call each other; the main session passes plan paths and reports. Plans are committed with
-the feature; format and naming — [docs/plans/README.md](../../docs/plans/README.md).
+Agents never call each other; the main session passes spec paths and reports.
+
+**Specs.** One folder per feature: `docs/features/<slug>/spec.md`, where `<slug>` is the feature name in
+kebab-case (`run-cost`, `smart-diff`), not the branch. The planner returns the whole file and the main
+session saves it verbatim; for an existing spec the planner updates it in place and keeps its IDs, and for
+an implemented feature it adds a "Phase K" section. Format — [planner.md](planner.md) §3; examples —
+[run-cost](../../docs/features/run-cost/spec.md) (before implementation),
+[conventions-extractor](../../docs/features/conventions-extractor/spec.md) (after). Specs are in English and
+committed with the feature.
+
+**Status lifecycle** (first word of the spec's Status line): `draft` (blocking questions) → `ready`
+(user approved; implementer and plan-verifier start only from here) → `in progress (S… done)` →
+`implemented (…)` — at that point doc-writer turns §8 Implementation plan into the Implementation record
+and adds test evidence to the acceptance criteria.
 
 ## Test-writer vs implementer
 
 | Mode | When / who calls | Input | Ends with |
 |------|------------------|-------|-----------|
-| reproduce | Bug fix, **before** implementer | Bug description or plan step ID | Status RED: the test fails for the right reason (an assertion on the bug, not an import or type error), with the failing output |
-| gap-fill | **After** implementer, from plan-verifier NOT VERIFIED/PARTIAL items or the implementer's "Handoff → Tests" | Plan path + item IDs | Tests for exactly those IDs, green |
+| reproduce | Bug fix, **before** implementer | Bug description or spec step ID | Status RED: the test fails for the right reason (an assertion on the bug, not an import or type error), with the failing output |
+| gap-fill | **After** implementer, from plan-verifier NOT VERIFIED/PARTIAL items or the implementer's "Handoff → Tests" | Spec path + item IDs | Tests for exactly those IDs, green |
 | standalone | On request, no plan | Files or behaviour | Tests, green |
 
 The implementer writes the tests named in a plan step's "Tests:" line. test-writer touches those only in
@@ -63,7 +75,7 @@ implementer never writes tests outside its plan.
 |---|---|---|---|---|---|---|---|
 | Read / Grep / Glob | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bash | read-only, by prompt only | read-only, **hook** `readonly-bash.mjs` | build, lint, tests, `git status/diff/log` — by prompt | **hook** `check-bash.mjs test` | **hook** `check-bash.mjs arch` | **hook** `check-bash.mjs verify` | read-only, **hook** `readonly-bash.mjs doc-writer` |
-| Edit / Write | ✗ | ✗ | ✓ (never the plan, `INSIGHTS*.md`, `.claude/**`, `vendor/**` except contract sync) | test files only, **hook** `write-scope.mjs tests` | ✗ | ✗ | Markdown docs only, **hook** `write-scope.mjs docs` |
+| Edit / Write | ✗ | ✗ | ✓ (never the spec, `INSIGHTS*.md`, `.claude/**`, `vendor/**` except contract sync) | test files only, **hook** `write-scope.mjs tests` | ✗ | ✗ | Markdown docs only, **hook** `write-scope.mjs docs` |
 | Skill | ✗ | ✗ — two skills preloaded instead | ✓ — only the 10 BE/FE skills in its §1 | ✓ — only the 7 in its §2 (prompt-enforced) | ✗ | ✗ | ✗ |
 | Preloaded skills | — | `onion-architecture`, `frontend-ui-architecture` | — | — (invoked per package) | `onion-architecture`, `frontend-ui-architecture` | — | `mermaid-diagram` |
 | WebSearch / WebFetch | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
@@ -105,7 +117,7 @@ node --test '.claude/agents/hooks/test/*.test.mjs'
 | Artifact | Produced by | Consumed by | Where | Key structure |
 |----------|-------------|-------------|-------|---------------|
 | Research report | researcher | main session / user | returned as text | mode, TL;DR, findings F1…, "Not found / unverified", sources S1… |
-| Development Plan | planner | user (approval), implementer, plan-verifier | `docs/plans/<branch>.md`, English | Status READY / NEEDS_CLARIFICATION, AC1…, impact map, constraints C1…, steps S1… (files, skills, rules, tests, done-when), verification |
+| Feature spec | planner (doc-writer turns it into a record after implementation) | user (approval), implementer, plan-verifier, architecture-reviewer, test-writer | `docs/features/<slug>/spec.md`, English | Status draft / ready / in progress / implemented; 1 Problem · 2 Goal · 3 Decisions · 4 Behaviour · 5 API · 6 ACs AC1… · 7 Design (impact map, constraints C1…) · 8 Implementation plan (steps S1…: files, skills, rules, tests, done-when; verification) · 9 Risks & open points |
 | Code changes | implementer | reviewers, `/pr-self-review` | working tree, uncommitted | — |
 | Implementation Report | implementer | main session, reviewers | returned as text | Status DONE / PARTIAL / BLOCKED, steps table, AC evidence, verification with output, deviations, not verified, handoff to reviewers (incl. Tests), insight candidates |
 | Test Report | test-writer | main session, plan-verifier | returned as text (tests in the working tree) | Status DONE / RED / PARTIAL / FOUND_BUG / BLOCKED, targets T1…, "Can it fail?", verification, bugs found, needed non-test changes |
@@ -113,7 +125,7 @@ node --test '.claude/agents/hooks/test/*.test.mjs'
 | Plan Verification Report | plan-verifier | main session, implementer, test-writer | returned as text | Verdict PASS / FAIL / INCOMPLETE, checks run, traceability matrix over R/AC/C/S, unplanned changes, plan gaps, "not verified — run these" |
 | Docs changes + Doc Report | doc-writer | user, PR reviewers | docs in the working tree; report as text | Changes D1…, claims checked, diagrams to validate, proposed changes outside its scope |
 
-Step IDs (S1…), acceptance criteria (AC1…) and constraints (C1…) are the shared vocabulary between the plan
+Step IDs (S1…), acceptance criteria (AC1…) and constraints (C1…) are the shared vocabulary between the spec
 and every report; the reports add their own local IDs — requirements R…, architecture findings A…, test
 targets T…, doc changes D….
 
@@ -132,8 +144,8 @@ targets T…, doc changes D….
 | 〃 | Reproduce first: a failing test it has to turn green | test-writer reproduce mode |
 | 〃 | Review from a fresh context; a reviewer asked to find problems always finds something → review against the spec, skip style | architecture-reviewer, plan-verifier §0; "Handoff to reviewers" |
 | [Claude Code — Permission modes](https://code.claude.com/docs/en/permission-modes) | The parent's `acceptEdits` / `auto` / `bypassPermissions` overrides the subagent's mode | No `permissionMode` set; boundaries come from the tool lists and hooks |
-| [Agent Skills — Best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) | Progressive disclosure; concise, one default; plan → validate → execute | Skills read only per step; one command per package; implementer accepts only Status READY |
-| [Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | Delegation needs an objective, an output format and boundaries; hand over artifacts by reference | Fixed report templates with IDs; plan saved to a file and passed by path |
+| [Agent Skills — Best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices) | Progressive disclosure; concise, one default; plan → validate → execute | Skills read only per step; one command per package; implementer accepts only a `ready` / `in progress` spec |
+| [Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system) | Delegation needs an objective, an output format and boundaries; hand over artifacts by reference | Fixed report templates with IDs; spec saved to `docs/features/<slug>/spec.md` and passed by path |
 | [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) | Orchestrator-workers; evaluator-optimizer only with clear criteria; ground truth from tools | Main session orchestrates; plan-verifier re-runs checks; ≤3 fix attempts |
 | [Develop tests (Claude platform)](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) | Fixed grading scale, machine-checkable output | plan-verifier MET / PARTIAL / NOT MET / NOT VERIFIED |
 | [claude-code-security-review prompts](https://raw.githubusercontent.com/anthropics/claude-code-security-review/main/claudecode/prompts.py), [README](https://raw.githubusercontent.com/anthropics/claude-code-security-review/main/README.md) | Confidence per finding, report ≥ 0.8, "better to miss theoretical issues"; only issues the change introduces; separate false-positive filter with exclusions | architecture-reviewer §4–§5 |

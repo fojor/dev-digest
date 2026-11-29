@@ -42,7 +42,7 @@ Fastify 5 · Drizzle 0.45 + Postgres 16/pgvector · Zod 3.25 · fastify-type-pro
 - Before changing env/config → read README.md ("Environment")
 - Before adding a module, service, repository, adapter or port, or reviewing a backend diff → skill `onion-architecture` (layering rules; most modules are legacy — see its migration policy)
 - Before changing repo-intel → read src/modules/repo-intel/README.md
-- Before changing feature behavior → read specs/<feature>.md if it exists
+- Before changing feature behavior → read ../docs/features/<slug>/spec.md (one spec per feature) and specs/<feature>.md (older per-package specs) if they exist
 - Before a design-level change → read docs/
 - Before editing anything here → read INSIGHTS.md
 

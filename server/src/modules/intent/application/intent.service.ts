@@ -19,7 +19,7 @@ import type {
 import { IntentClassificationFailed, PullNotFound } from '../domain/errors.js';
 import { hunkHeaders } from '../domain/hunks.js';
 import {
-  changedPlanDocs,
+  changedSpecDocs,
   extractReferences,
   isSafeRepoPath,
   normalizeRepoPath,
@@ -168,7 +168,7 @@ export class IntentService {
       docRefs.push(d);
     };
     for (const d of refs) if (d.type === 'repoDoc') pushDoc(d);
-    for (const p of changedPlanDocs(files.map((f) => f.path))) {
+    for (const p of changedSpecDocs(files.map((f) => f.path))) {
       pushDoc({ type: 'repoDoc', path: normalizeRepoPath(p), relation: 'changed_in_pr' });
     }
     const extRefs = refs.filter((r): r is Extract<SourceRef, { type: 'external' }> => r.type === 'external');

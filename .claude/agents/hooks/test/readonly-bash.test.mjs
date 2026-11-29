@@ -11,7 +11,7 @@ const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'read
 
 const ALLOW = [
   // regression: planner commands that worked before the refactor
-  'git log --oneline -5 -- docs/plans/lab-03.md',
+  'git log --oneline -5 -- docs/features/smart-diff/spec.md',
   "git branch --show-current | tr '/' '-'",
   "jq '.skills|keys' .claude/skills/pr-self-review/skill-map.json",
   'grep -rn "a|b" server/src',

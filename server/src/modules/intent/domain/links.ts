@@ -68,11 +68,14 @@ export function trackerHintFor(url: string): string | undefined {
   }
 }
 
-/** Plan/spec files changed in the PR (DevDigest conventions). */
-const PLAN_DOC_GLOBS = [/^docs\/plans\/.+\.md$/i, /^specs\/.+\.md$/i, /^docs\/features\/.+\.md$/i];
+/**
+ * Feature spec files changed in the PR (DevDigest convention: one spec per feature in
+ * docs/features/<slug>/spec.md; specs/ is the older single-file layout).
+ */
+const SPEC_DOC_PATTERNS = [/^docs\/features\/.+\.md$/i, /^specs\/.+\.md$/i];
 
-export function changedPlanDocs(paths: string[]): string[] {
-  return paths.filter((p) => PLAN_DOC_GLOBS.some((re) => re.test(p)));
+export function changedSpecDocs(paths: string[]): string[] {
+  return paths.filter((p) => SPEC_DOC_PATTERNS.some((re) => re.test(p)));
 }
 
 export function extractReferences(
