@@ -248,7 +248,7 @@ Existing state this builds on: `pr_intent(pr_id PK → pull_requests cascade, in
 - C14. Client: data only through `lib/hooks/intent.ts` (`queryOptions` factory, keys `["pr-intent", prId]`); `import type` from `@devdigest/shared` only (a runtime import 500s the dev build — client INSIGHTS 2026-11-20); no literal UI strings (IntentCard owns its i18n namespace); `"use client"` only on component/hook files, never on `helpers.ts` / `constants.ts` / `styles.ts`; the new hook file is not added to the `export *` barrel (`client/src/lib/hooks/index.ts`). — frontend-ui-architecture, client INSIGHTS 2026-11-20
 - C15. Package managers: server global `pnpm`; client `npx -y pnpm@10`; reviewer-core `npm`. — root CLAUDE.md, INSIGHTS
 - C16. A reviewer-core change → also run the server typecheck and unit tests. — root CLAUDE.md
-- C17. `docs/features/agents/spec.md` is not touched.
+- C17. The agent set (`.claude/agents/**`, designed in commit b761a8c) is not touched.
 - C18. Each touched package passes `npx eslint .` (no stale disable directives), and the architecture test stays green with an empty baseline. — root INSIGHTS 2026-11-24, onion-architecture "Enforcement"
 
 Other sources the design relies on (server INSIGHTS unless noted):
@@ -453,7 +453,7 @@ Other sources the design relies on (server INSIGHTS unless noted):
 ### S12. Documentation — package: docs (doc-writer) · depends on: S9, S11
 
 - **Files:** `server/README.md` (API map: `intent` node `/pulls/:id/intent · /pulls/:id/intent/classify`; "Review context": a bullet on the intent block, scope filter, fail-open and protected classes), `reviewer-core/README.md` (Public API: new exports).
-- **Change:** English only. Do not touch `docs/features/agents/spec.md`.
+- **Change:** English only. Do not touch `.claude/agents/**`.
 - **Skills to apply:** — (docs).
 - **Rules that must hold:** C17, root "All documentation is written in English".
 - **Done when:** both READMEs mention the routes and exports; the English-docs CI check passes.
