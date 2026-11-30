@@ -6,9 +6,9 @@ Scenario for the `demo-video` skill (`/demo-video` on branch `lab-03`, or
 Steps marked **(changes data)** change the dev DB. The `**Status:**` line under each video is
 written by the skill (`scripts/mark.mjs`); a video marked ✅ is skipped unless you ask to re-record it.
 
-Common setup: stack running (`./scripts/dev.sh`), 1440×900, dark theme. Videos 1–2 use
+Common setup: stack running (`./scripts/dev.sh`), 1440×900, dark theme. Video 1 uses
 `fojor/crm` PR **#2 "Autopilot setup, Sentry, and landing updates (Checkbox, pricing)"** (138
-files, a real description with linked specs). Video 3 uses `fojor/dev-digest` PR **#4
+files, a real description with linked specs). Videos 2–3 use `fojor/dev-digest` PR **#4
 "refactor(agents): rename version history endpoints to revisions"** (4 files, CRITICAL and
 WARNING findings on lines inside the diff). Target length: 1–2 min per video.
 
@@ -19,7 +19,7 @@ Features: `docs/features/intent-layer/spec.md` (videos 1–2), `docs/features/sm
 
 ## Video 1 — PR intent: what the PR is meant to change, and where that came from
 
-**Status:** ⏳ not recorded
+**Status:** ✅ recorded 2026-11-30 · [01-pr-intent.mp4](../../demo/lab-03/01-pr-intent.mp4) · 35 s
 
 **Preconditions:** `fojor/crm` PR #2 has no intent yet (the card shows "Intent has not been
 classified yet."); the `review_intent` feature model has a provider key in Settings.
@@ -44,37 +44,41 @@ classified yet."); the `review_intent` feature model has a provider key in Setti
 
 ## Video 2 — Scope-aware review: findings tagged against the PR's intent
 
-**Status:** ⏳ not recorded
+**Status:** ✅ recorded 2026-11-30 · [02-scope-aware-review.mp4](../../demo/lab-03/02-scope-aware-review.mp4) · 41 s
 
-**Preconditions:** video 1 done (PR #2 has an intent with medium or high confidence); at least
-one enabled reviewer agent; a provider key in Settings.
-**Changes data:** adds a review run on PR #2 (one run per enabled agent).
-**Not filmed:** the prompt itself (the `## PR intent (derived)` section) — it is in the run's
-trace, too dense for the video. An "Out of scope" chip only appears if the model flags an
-out-of-scope finding; if none appears, keep the take without step 6.
+**Preconditions:** `fojor/dev-digest` PR #4 already has a derived intent (medium confidence);
+the **API Contract Reviewer** agent is enabled; a provider key in Settings. Recorded in two
+parts joined with ffmpeg (`02a-…` starts the run, `02b-…` shows the result), because the
+runner can only wait for text to appear, not for a run to end.
+**Changes data:** adds one API Contract Reviewer run on PR #4 — record video 3 first, since the
+new run becomes the "latest review" Smart Diff shows.
+**Not filmed:** the prompt's `## PR intent (derived)` section (inside the user/diff block of the
+trace, too dense for video). An "Out of scope" chip appears only when the model tags a finding
+out of scope; in the 2026-11-30 take all 5 findings were in scope, so the video says so instead.
 
-1. Open `/repos/<fojor/crm>/pulls/2`.
-   Caption: Now review the PR — with its intent as context
-2. Click **Run Review** → run all enabled agents **(changes data)**.
-   Caption: The intent goes into the reviewer prompt as untrusted context
-3. *(off camera)* Wait until the run finishes (up to 3 min).
-4. Click the **Agent runs** tab and open the new run.
-   Caption: Findings are judged against what the PR set out to do
-5. Hold on a finding card.
-   Caption: Security findings are never dropped, whatever the scope says
-6. Pause on a finding with the **Out of scope** chip.
-   Caption: Out-of-scope problems stay visible but are marked, not mixed with the real work
+1. Open `/repos/<fojor/dev-digest>/pulls/4` (**Overview**). Hold on the PR INTENT card.
+   Caption: This PR already has a derived intent: what is in scope and what is not
+2. Click **Run Review** and pick **API Contract Reviewer** **(changes data)**. The Agent runs tab
+   opens with the live log ("Intent: reused … scope filter on").
+   Caption: Now review it — the intent goes into the reviewer prompt as context
+3. *(off camera)* Wait until the run finishes (seconds on this 4-file PR).
+4. Open the **Agent runs** tab (`?tab=findings`); hold on the new run: "5 findings · 4 blockers".
+   Caption: …seconds later: the run is done — 5 findings, 4 of them blockers
+5. Pause on the findings list ("Renamed public endpoints without backward compatibility" first).
+   Caption: Every finding was checked against the PR's intent — all five are in scope
+6. Hold on the list.
+   Caption: Security findings are never dropped; an out-of-scope one gets an "Out of scope" chip
 
 ## Video 3 — Smart Diff: files grouped by role, findings inside the diff
 
-**Status:** ⏳ not recorded
+**Status:** ✅ recorded 2026-11-30 · [03-smart-diff.mp4](../../demo/lab-03/03-smart-diff.mp4) · 61 s
 
 **Preconditions:** `fojor/dev-digest` PR #4 (`/repos/12bf0f1b-d442-489c-9eb9-cde6959aa8ef/pulls/4`)
 has a review whose latest run per agent has 3 CRITICAL and 1 WARNING findings, all active and
 anchored on diff lines: CRITICAL on `server/src/modules/agents/routes.ts:129` ("Removed
 endpoints…") and `server/src/vendor/shared/contracts/knowledge.ts:220`, `:222`; WARNING on
 `routes.ts:133` ("New required query parameter `limit`…").
-**Changes data:** dismisses the WARNING finding in the last step.
+**Changes data:** nothing (the severity filters and toggles are view state only).
 
 1. Open `/repos/<fojor/dev-digest>/pulls/4?tab=diff` (**Files changed**).
    Caption: Smart Diff sorts the changed files by what they are, not by name
@@ -102,6 +106,3 @@ endpoints…") and `server/src/vendor/shared/contracts/knowledge.ts:220`, `:222`
 9. Click **Original order** in the switch; the groups disappear and files follow GitHub order.
    Click **Smart order** to switch back.
    Caption: One click back to GitHub order — findings still work there
-10. On line 133 of `routes.ts`, click **Dismiss** on the WARNING card **(changes data)**. The
-    card goes muted; the amber bar, label and the amber pill in the Core header disappear.
-    Caption: Dismiss — the counters update at once, no reload
