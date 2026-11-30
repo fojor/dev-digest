@@ -6,10 +6,11 @@ Scenario for the `demo-video` skill (`/demo-video` on branch `lab-03`, or
 Steps marked **(changes data)** change the dev DB. The `**Status:**` line under each video is
 written by the skill (`scripts/mark.mjs`); a video marked ✅ is skipped unless you ask to re-record it.
 
-Common setup: stack running (`./scripts/dev.sh`), 1440×900, dark theme, repo `fojor/crm`
-selected. All three videos use PR **#2 "Autopilot setup, Sentry, and landing updates
-(Checkbox, pricing)"** (138 files in all 5 role groups, a real description with linked
-specs). Target length: 1–2 min per video.
+Common setup: stack running (`./scripts/dev.sh`), 1440×900, dark theme. Videos 1–2 use
+`fojor/crm` PR **#2 "Autopilot setup, Sentry, and landing updates (Checkbox, pricing)"** (138
+files, a real description with linked specs). Video 3 uses `fojor/dev-digest` PR **#4
+"refactor(agents): rename version history endpoints to revisions"** (4 files, CRITICAL and
+WARNING findings on lines inside the diff). Target length: 1–2 min per video.
 
 Features: `docs/features/intent-layer/spec.md` (videos 1–2), `docs/features/smart-diff/spec.md`
 (video 3).
@@ -68,29 +69,39 @@ out-of-scope finding; if none appears, keep the take without step 6.
 
 **Status:** ⏳ not recorded
 
-**Preconditions:** PR #2 has a review with the SUGGESTION "Hardcoded Sentry DSN in
-client-side code" on `apps/dashboard/src/main.tsx:7` (active, not dismissed). If video 2 ran
-first, its new findings show here too — that is fine.
-**Changes data:** dismisses that one finding in the last step.
+**Preconditions:** `fojor/dev-digest` PR #4 (`/repos/12bf0f1b-d442-489c-9eb9-cde6959aa8ef/pulls/4`)
+has a review whose latest run per agent has 3 CRITICAL and 1 WARNING findings, all active and
+anchored on diff lines: CRITICAL on `server/src/modules/agents/routes.ts:129` ("Removed
+endpoints…") and `server/src/vendor/shared/contracts/knowledge.ts:220`, `:222`; WARNING on
+`routes.ts:133` ("New required query parameter `limit`…").
+**Changes data:** dismisses the WARNING finding in the last step.
 
-1. Open `/repos/<fojor/crm>/pulls/2` and click **Files changed**.
-   Caption: 138 changed files — Smart Diff sorts them by what they are, not by name
-2. Pause on the group headers: **Core**, **Tests**, **Wiring**, **Docs**, **Boilerplate**, each with its colour
-   and "N files"; the Core header shows the findings counter.
-   Caption: Core first, then tests, wiring, docs, boilerplate — no model call, just path rules
-3. Click the **Docs** header to collapse the group, then click it again.
-   Caption: Any group folds away; docs and boilerplate files start collapsed anyway
-4. Scroll down through Core into Tests.
+1. Open `/repos/<fojor/dev-digest>/pulls/4?tab=diff` (**Files changed**).
+   Caption: Smart Diff sorts the changed files by what they are, not by name
+2. Pause on the group headers: **Core** (blue, "3 files") with a red **3** and an amber **1**
+   pill, then **Tests** (green, "1 file").
+   Caption: Core first, then tests — each group counts its findings per severity
+3. Scroll past `helpers.ts` to `server/src/modules/agents/routes.ts` (second in Core). Pause on
+   the dot next to the path, the red
+   **blocker** bar and label on line 129 with its finding card open under it, then the amber
+   **warning** on line 133.
+   Caption: Findings sit on the exact line they are about, with the full card under it
+4. Keep scrolling through `routes.ts` into `knowledge.ts`.
    Caption: The group header stays pinned under the PR header while you scroll
-5. Scroll to `apps/dashboard/src/main.tsx`. Pause on the dot next to the path and the
-   **suggestion** label with the coloured bar on line 7.
-   Caption: Review findings appear right on the line they are about
-6. Click **Show comments (n)**. The finding card opens under line 7.
-   Caption: The full finding, under its line — title, rationale and suggested fix
-7. Click the card header to collapse it to one line, then expand it again.
-8. Click **Original order**; the groups disappear and files follow GitHub order. Click
-   **Smart Diff · grouped by role** to switch back.
+5. Click the amber **1** pill in the Core header. Core now shows only `routes.ts` and reads
+   "1 of 3 files".
+   Caption: The counters are filters — show only the files with a warning
+6. Click the amber pill again (all 3 files back), then the red **3** pill: `routes.ts` and
+   `knowledge.ts` stay, "2 of 3 files". Click it again to clear.
+   Caption: One severity at a time — click again to see every file
+7. Click a finding card header to collapse it to one line. Click **Hide comments (n)**: the
+   cards go, the bars and labels stay. Click **Show comments (n)**.
+   Caption: Cards are shown by default — hide them to read the code with just the markers
+8. Click the **Tests** header to fold the group, then click it again.
+   Caption: Any group folds away; docs and boilerplate files start collapsed anyway
+9. Click **Original order** in the switch; the groups disappear and files follow GitHub order.
+   Click **Smart order** to switch back.
    Caption: One click back to GitHub order — findings still work there
-9. Click **Dismiss** on the finding **(changes data)**. The card goes muted; the line bar,
-   the file dot and the Core counter disappear.
-   Caption: Dismiss — the counters update at once, no reload
+10. On line 133 of `routes.ts`, click **Dismiss** on the WARNING card **(changes data)**. The
+    card goes muted; the amber bar, label and the amber pill in the Core header disappear.
+    Caption: Dismiss — the counters update at once, no reload

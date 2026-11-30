@@ -41,13 +41,23 @@ export const s = {
     flexShrink: 0,
   }),
   label: { fontSize: 13, fontWeight: 600, color: "var(--text-primary)" } satisfies CSSProperties,
-  findings: {
+  findings: { display: "inline-flex", alignItems: "center", gap: 6 } satisfies CSSProperties,
+  // Same idea as the review-run severity pills: outlined in the level's colour,
+  // filled when it is the active filter.
+  severityChip: (color: string, active: boolean): CSSProperties => ({
     display: "inline-flex",
     alignItems: "center",
     gap: 5,
+    padding: "1px 8px",
+    borderRadius: 99,
+    border: `1px solid ${color}`,
+    background: active ? color : "transparent",
+    color: active ? "var(--bg-primary)" : color,
+    font: "inherit",
     fontSize: 12,
-    color: "var(--text-secondary)",
-  } satisfies CSSProperties,
-  dot: { width: 8, height: 8, borderRadius: "50%", background: "var(--crit)" } satisfies CSSProperties,
+    fontWeight: 600,
+    cursor: "pointer",
+    transition: "background .12s, color .12s",
+  }),
   count: { fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
 };

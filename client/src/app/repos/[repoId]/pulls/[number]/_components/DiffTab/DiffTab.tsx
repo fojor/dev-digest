@@ -2,16 +2,18 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { SectionLabel, Button } from "@devdigest/ui";
+import { SectionLabel, Button, type Severity } from "@devdigest/ui";
 import { DiffViewer, type DiffCommentApi, type DiffFinding, type DiffFindingsApi } from "@/components/diff-viewer";
 import { usePrComments, useCreatePrComment, usePrReviews, usePrSmartDiff, useFindingAction } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
 import type { PrFile, SmartDiffRole } from "@devdigest/shared";
 import { FindingCard } from "../FindingCard";
 import { DiffGroupHeader } from "./_components/DiffGroupHeader";
-import { COLLAPSED_ROLES, ROLE_COLOR, ROLE_LABEL_KEY } from "./constants";
+import { OrderToggle } from "./_components/OrderToggle";
+import { COLLAPSED_ROLES, ROLE_COLOR, ROLE_LABEL_KEY, type DiffOrder } from "./constants";
 import {
-  countFilesWithFindings,
+  countFindingsBySeverity,
+  filesWithSeverity,
   groupFiles,
   reviewState,
   selectDiffFindings,
@@ -38,11 +40,17 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
   const { data: smartDiff } = usePrSmartDiff(prId);
   const create = useCreatePrComment(prId);
   const action = useFindingAction();
-  // Comments start hidden so the diff is clean by default — toggle to reveal.
-  const [showComments, setShowComments] = React.useState(false);
-  const [order, setOrder] = React.useState<"grouped" | "original">("grouped");
+  // Comments and finding cards start shown; "Hide comments" collapses them to
+  // the line bars and labels.
+  const [showComments, setShowComments] = React.useState(true);
+  const [order, setOrder] = React.useState<DiffOrder>("grouped");
   // Groups start open; a closed group hides its whole file list.
   const [closedGroups, setClosedGroups] = React.useState<ReadonlySet<SmartDiffRole>>(() => new Set());
+  // Per-group severity filter (like the review-run counters): one level at a
+  // time, clicking the active level again clears it.
+  const [sevFilter, setSevFilter] = React.useState<Partial<Record<SmartDiffRole, Severity>>>({});
+  const toggleSevFilter = (role: SmartDiffRole, sev: Severity) =>
+    setSevFilter((prev) => ({ ...prev, [role]: prev[role] === sev ? undefined : sev }));
   const toggleGroup = (role: SmartDiffRole) =>
     setClosedGroups((prev) => {
       const next = new Set(prev);
@@ -112,14 +120,11 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
           <div style={s.headRight}>
             {state === "not_run" && <span style={s.hint}>{t("smartDiff.reviewNotRun")}</span>}
             {groups && (
-              <Button
-                kind="ghost"
-                size="sm"
-                icon="Code"
-                onClick={() => setOrder((o) => (o === "grouped" ? "original" : "grouped"))}
-              >
-                {order === "grouped" ? t("smartDiff.originalOrder") : t("smartDiff.groupedByRole")}
-              </Button>
+              <OrderToggle
+                value={order}
+                onChange={setOrder}
+                labels={{ grouped: t("smartDiff.smartOrder"), original: t("smartDiff.originalOrder") }}
+              />
             )}
             {toggleCount > 0 && (
               <Button
@@ -138,30 +143,51 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
       </SectionLabel>
       {groups && order === "grouped" ? (
         <div style={s.groups}>
-          {groups.map((g) => (
-            <section key={g.role}>
-              <DiffGroupHeader
-                label={t(`smartDiff.${ROLE_LABEL_KEY[g.role]}`)}
-                countLabel={t("smartDiff.filesCount", { count: g.files.length })}
-                filesWithFindings={state === "reviewed" ? countFilesWithFindings(g.files, items) : null}
-                findingsLabel={t("smartDiff.filesWithFindings", {
-                  count: countFilesWithFindings(g.files, items),
-                })}
-                stickyTop={stickyTop}
-                color={ROLE_COLOR[g.role]}
-                open={!closedGroups.has(g.role)}
-                onToggle={() => toggleGroup(g.role)}
-              />
-              {!closedGroups.has(g.role) && (
-                <DiffViewer
-                  files={g.files}
-                  commenting={commenting}
-                  findings={findings}
-                  defaultCollapsed={COLLAPSED_ROLES.has(g.role)}
+          {groups.map((g) => {
+            const counts = state === "reviewed" ? countFindingsBySeverity(g.files, items) : [];
+            // A filter whose severity has no active finding left (e.g. after Dismiss) drops.
+            const requested = sevFilter[g.role];
+            const activeSev = requested && counts.some((c) => c.severity === requested) ? requested : null;
+            const shown = activeSev ? filesWithSeverity(g.files, items, activeSev) : g.files;
+            return (
+              <section key={g.role}>
+                <DiffGroupHeader
+                  label={t(`smartDiff.${ROLE_LABEL_KEY[g.role]}`)}
+                  countLabel={
+                    activeSev
+                      ? t("smartDiff.filesShown", { shown: shown.length, count: g.files.length })
+                      : t("smartDiff.filesCount", { count: g.files.length })
+                  }
+                  severityCounts={
+                    state === "reviewed"
+                      ? counts.map((c) => ({
+                          ...c,
+                          label: t("smartDiff.severityCount", {
+                            count: c.count,
+                            severity: t(`smartDiff.severity.${c.severity}`),
+                          }),
+                        }))
+                      : null
+                  }
+                  activeSeverity={activeSev}
+                  onSelectSeverity={(sev) => toggleSevFilter(g.role, sev)}
+                  filterLabel={t("smartDiff.severityFilter")}
+                  stickyTop={stickyTop}
+                  color={ROLE_COLOR[g.role]}
+                  open={!closedGroups.has(g.role)}
+                  onToggle={() => toggleGroup(g.role)}
                 />
-              )}
-            </section>
-          ))}
+                {!closedGroups.has(g.role) && (
+                  <DiffViewer
+                    files={shown}
+                    commenting={commenting}
+                    findings={findings}
+                    defaultCollapsed={COLLAPSED_ROLES.has(g.role)}
+                  />
+                )}
+              </section>
+            );
+          })}
         </div>
       ) : (
         <DiffViewer files={files} commenting={commenting} findings={findings} />

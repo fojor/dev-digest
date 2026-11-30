@@ -1,6 +1,7 @@
 import type { FindingRecord, PrFile, ReviewRecord, SmartDiffResponse, SmartDiffRole } from "@devdigest/shared";
+import type { Severity } from "@devdigest/ui";
 import type { DiffFinding } from "@/components/diff-viewer";
-import { UNGROUPED_FALLBACK_ROLE } from "./constants";
+import { SEVERITY_ORDER, UNGROUPED_FALLBACK_ROLE } from "./constants";
 
 /**
  * Findings of the newest review per agent (`agent_id ?? "∅"`). `reviews` come
@@ -59,12 +60,30 @@ export function groupFiles(
   return groups.filter((g) => g.files.length > 0);
 }
 
-/** Number of distinct files with at least one non-dismissed finding. */
-export function countFilesWithFindings(files: PrFile[], items: DiffFinding[]): number {
+/**
+ * Non-dismissed findings on these files, counted per severity, strongest first;
+ * severities with no finding are left out.
+ */
+export function countFindingsBySeverity(
+  files: PrFile[],
+  items: DiffFinding[],
+): { severity: Severity; count: number }[] {
   const paths = new Set(files.map((f) => f.path));
-  const withFinding = new Set<string>();
-  for (const it of items) if (!it.muted && paths.has(it.path)) withFinding.add(it.path);
-  return withFinding.size;
+  const counts = new Map<Severity, number>();
+  for (const it of items) {
+    if (it.muted || !paths.has(it.path)) continue;
+    counts.set(it.severity, (counts.get(it.severity) ?? 0) + 1);
+  }
+  return SEVERITY_ORDER.filter((sev) => counts.has(sev)).map((severity) => ({
+    severity,
+    count: counts.get(severity)!,
+  }));
+}
+
+/** Files with at least one non-dismissed finding of this severity, in input order. */
+export function filesWithSeverity(files: PrFile[], items: DiffFinding[], severity: Severity): PrFile[] {
+  const hit = new Set(items.filter((it) => !it.muted && it.severity === severity).map((it) => it.path));
+  return files.filter((f) => hit.has(f.path));
 }
 
 export function reviewState(reviews: ReviewRecord[] | undefined): "loading" | "not_run" | "reviewed" {

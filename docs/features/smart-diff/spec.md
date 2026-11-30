@@ -31,11 +31,11 @@ The former plan's Assumptions (A1–A10) and Open questions (Q1, Q2) are folded 
 | A4. Dismissed findings | Stay visible but don't count. They still render (muted card with a "dismissed" tag, so the state change shows). They are excluded from `finding_lines`, group counters, file dots and line bars. Accepted findings count. |
 | A5. Anchor = new side only | A finding anchors to the rendered line with `kind ∈ {add, ctx}` and `newNo === start_line` (key `RIGHT:${start_line}`). Anything else, including a file with `patch: null`, goes to the outside-the-diff block of that file card. Findings whose `file` is not among the PR files are not shown in the diff (still on Agent runs); the grounding gate normally prevents them. |
 | A6. Glob semantics in the classifier | Patterns written with a leading `**/` match at any depth. Patterns without it (`dist/**`, `build/**`, `e2e/**`, `docs/**`, `.github/**`, `.claude/**`) match from the repo root only. Basename patterns (`*.lock`, `index.ts`, `*.config.*`, `README*`, …) match the last segment at any depth. `README*`, `CHANGELOG*`, `LICENSE*` and `*.md` are case-insensitive; everything else is case-sensitive. Small extensions, stated and pinned in tests: `*.spec.tsx`, `docker-compose*.yaml`, `index.js`. Paths are GitHub posix paths; a leading `./` is stripped defensively. |
-| A7. Comment toggle default | `showComments` keeps its current default (`false`, hidden). Dots, counters and line bars + labels are always visible, so findings stay discoverable. The cards under the lines follow the toggle (AC15). The toggle label counts GitHub comments + active findings. |
+| A7. Comment toggle default | `showComments` starts `true` (shown): finding cards and GitHub comments render under their lines, and "Hide comments" collapses them. Dots, counters and line bars + labels are always visible. The cards under the lines follow the toggle (AC15). The toggle label counts GitHub comments + active findings. (Changed 2026-11-30 from hidden by default, see Q1.) |
 | A8. Toggle resets collapse state | Switching the order toggle remounts the file lists, so each file's collapsed state resets to its default. Accepted. |
 | A9. Fallback while grouping data is missing | While the smart-diff query loads or fails, the tab renders the original order (no skeleton flash) and the order toggle is hidden. A file present in `pr.files` but missing from the response (stale query after a sync) goes into the core bucket. |
 | A10. `split_suggestion` is minimal | `{ too_big: false, total_lines: Σ(additions+deletions), proposed_splits: [] }`. `pseudocode_summary` is omitted (nullish). The existing `largeTitle` / `largeBody` i18n keys stay unused. |
-| Q1. Default of comments/findings once a review exists | **Decided: A — keep hidden (A7).** Keeps existing behaviour and avoids state derived from data. |
+| Q1. Default of comments/findings once a review exists | Decided 2026-11-29: A — keep hidden. **Revised 2026-11-30 by the user: shown by default (A7)**, so a reviewer sees the findings without an extra click. |
 | Q2. Do root-anchored globs (`dist/**`, `docs/**`) also match nested package folders (`client/dist/…`)? | **Decided: A — root only (A6).** `**/build/` would misclassify source folders named `build`. Pinned in the classifier table with `client/dist/app.js` → core and `server/src/build/compile.ts` → core. Revisit in L08 (see R6). |
 | Where the classifier lives | In the reviews module (`reviews/domain/smart-diff/`), which L08 (reviews prompt) can import. If another module ever needs it, move it to reviewer-core (cross-module pure logic belongs there; INSIGHTS server 2026-11-25). |
 
@@ -55,7 +55,7 @@ The former plan's Assumptions (A1–A10) and Open questions (Q1, Q2) are folded 
 ### 4.2 Grouping and order
 - The tab shows role groups in the order core → tests → wiring → docs → boilerplate; each header shows the role label and "N files". Empty roles are left out (A3).
 - Inside a group, the client orders files by `pr.files` (the server's in-group order is heap order, see R2).
-- An "Original order" toggle switches to GitHub order and back; findings keep working in both modes (AC7). The toggle is hidden while grouping data is missing (A9). Toggling resets each file's collapsed state (A8).
+- A segmented "Smart order | Original order" switch changes to GitHub order and back; findings keep working in both modes (AC7). The toggle is hidden while grouping data is missing (A9). Toggling resets each file's collapsed state (A8).
 - Group headers are sticky, directly under the sticky PR header (z-index 4 below the PR header's 5; offset = measured PR header height).
 
 ### 4.3 Collapse
@@ -64,7 +64,7 @@ The former plan's Assumptions (A1–A10) and Open questions (Q1, Q2) are folded 
 
 ### 4.4 Inline findings
 - Source: the newest review per agent (A2); the client takes the data only from `usePrReviews` (A1).
-- **Group header:** after a review has run, a dot with the number of FILES in the group that have at least one active finding, placed before "N files".
+- **Group header:** after a review has run, one count per severity of the active findings in the group, each a pill outlined and lettered in the severity colour (`SEV[sev].c`), strongest first, placed before "N files". The counters are filter buttons, like the severity counters of a review run: clicking one shows only the group's files with an active finding of that severity (the header then reads "M of N files"); clicking it again clears the filter. One level at a time, per group; a filter whose level has no active finding left (e.g. after Dismiss) drops by itself. The filter applies to Smart order only.
 - **File card:** a dot without a number next to the path when the file has at least one active finding, coloured by the strongest active severity. It looks different from the GitHub comment counter (MessageSquare icon + number).
 - **Line:** a finding anchors under the line whose new-side number equals `start_line` (A5). The line gets a coloured left bar (a separate absolutely-positioned element) and a right-hand label: CRITICAL → "blocker", WARNING → "warning", SUGGESTION → "suggestion" (INFO → "info", never sent by the server). Bars, labels, dots and counters are always visible.
 - **Comment card:** with comments shown, the finding renders under the anchored line with severity, title and rationale and Accept/Dismiss.
@@ -74,7 +74,7 @@ The former plan's Assumptions (A1–A10) and Open questions (Q1, Q2) are folded 
 - A finding whose `start_line` is not a rendered new-side line of the patch appears in a separate block (title `smartDiff.findingsOutsideDiff`) at the end of that file card. It is never dropped; this also holds for a file with `patch: null` (no lines).
 
 ### 4.6 Comment toggle
-- Finding comments (anchored and outside-the-diff) are hidden or shown by the same toggle that controls GitHub comments. The toggle is visible when GitHub comments or findings exist (`commentCount + activeFindings > 0`). Default hidden (A7).
+- Finding comments (anchored and outside-the-diff) are hidden or shown by the same toggle that controls GitHub comments. The toggle is visible when GitHub comments or findings exist (`commentCount + activeFindings > 0`). Default shown (A7).
 
 ### 4.7 Empty state and refresh
 - When the PR has no reviews, the tab shows a muted "Review not run yet" hint (`smartDiff.reviewNotRun`) and no zero counters or dots (AC19).
@@ -105,7 +105,7 @@ P1
 - **AC1** Files changed shows the role groups in the order core → tests → wiring → docs → boilerplate. Each header shows the role label and "N files". Empty roles are left out (assumption A3).
 - **AC2** Lock files (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `*.lock`) land in boilerplate.
 - **AC3** On open, every file in the docs and boilerplate groups is collapsed. Other files follow `AUTO_EXPAND_MAX_LINES`.
-- **AC4** After a review has run, each group header shows a dot with the number of FILES in the group that have at least one active finding, placed before "N files".
+- **AC4** After a review has run, each group header shows the number of active findings in the group per severity (CRITICAL, WARNING, SUGGESTION, INFO — strongest first, zero counts omitted), each a pill outlined and lettered in that severity's colour, placed before "N files". (Changed 2026-11-30 from a single count of files with findings, which looked critical whatever the severity.)
 - **AC5** A file card with at least one active finding shows a dot without a number next to the path. It looks different from the GitHub comment counter (MessageSquare icon + number).
 - **AC6** With comments shown, the finding comment renders under the line whose new-side number equals `start_line`, with severity, title and rationale.
 - **AC7** The "Original order" toggle switches to GitHub order and back. Findings keep working in both modes.
@@ -127,6 +127,7 @@ P3
 - **AC19** When the PR has no reviews, the tab shows a "Review not run yet" hint and no zero counters or dots.
 - **AC20** Counters and indicators update after Run review and after Accept/Dismiss without a page reload, via query invalidation. This includes a run that finishes while the Files changed tab is open.
 - **AC21** Every new user-visible string (group names, labels, toggles, hint, severity labels) comes from `client/messages/en/prReview.json`. The strings on the DiffTab lines this plan touches move there too.
+- **AC22** (added 2026-11-30) Clicking a severity counter in a group header shows only that group's files with an active finding of that severity and the header reads "M of N files"; clicking it again shows all files. Finding cards are shown by default and "Hide comments" hides them.
 
 Test evidence is added after verification (Verification Report); the planned test that covers each AC is listed in the step's Tests in §8.
 

@@ -91,7 +91,8 @@ describe("DiffTab smart diff", () => {
     await waitFor(() => expect(headers()).toHaveLength(5));
     const text = headers().map((h) => h.textContent ?? "");
     expect(["Core", "Tests", "Wiring", "Docs", "Boilerplate"].map((l, i) => text[i]!.startsWith(l))).toEqual([true, true, true, true, true]);
-    expect(text[4]).toContain("1 files");
+    expect(text[4]).toContain("1 file");
+    expect(text[4]).not.toContain("1 files");
     expect(headers()[4]!.parentElement!.textContent).toContain("pnpm-lock.yaml");
   });
 
@@ -118,21 +119,23 @@ describe("DiffTab smart diff", () => {
     expect(screen.getByText("alpha line")).toBeTruthy();
   });
 
-  it("with reviews: group counter counts files and the file card has a dot", async () => {
-    reviews = reviewWith([finding(), finding({ id: "f2", start_line: 1 })]);
+  it("with reviews: the group header counts findings per severity and the file card has a dot", async () => {
+    reviews = reviewWith([finding(), finding({ id: "f2", start_line: 1 }), finding({ id: "f3", severity: "SUGGESTION" })]);
     mount();
-    const counter = await screen.findByTestId("group-finding-count");
-    expect(counter.textContent).toBe("1");
+    const crit = await screen.findByTestId("group-severity-CRITICAL");
+    expect(crit.textContent).toBe("2");
+    expect(crit.getAttribute("aria-label")).toBe("2 blocker");
+    expect(screen.getByTestId("group-severity-SUGGESTION").textContent).toBe("1");
+    expect(screen.queryByTestId("group-severity-WARNING")).toBeNull();
     expect(screen.getAllByTestId("file-finding-dot")).toHaveLength(1);
     expect(screen.getByTestId("line-finding-label").textContent).toBe("blocker");
   });
 
-  it("Show comments reveals the finding card under the line; its header collapses it", async () => {
+  it("finding cards show under the line by default; the card header collapses it", async () => {
     reviews = reviewWith([finding()]);
     mount();
-    expect(screen.queryByText("Because reasons")).toBeNull();
-    fireEvent.click(await screen.findByText("Show comments (1)"));
-    expect(screen.getByText("Because reasons")).toBeTruthy();
+    expect(await screen.findByText("Because reasons")).toBeTruthy();
+    expect(screen.getByText("Hide comments (1)")).toBeTruthy();
     fireEvent.click(screen.getByText("Boom finding"));
     expect(screen.queryByText("Because reasons")).toBeNull();
     expect(screen.getByText("Boom finding")).toBeTruthy();
@@ -141,19 +144,20 @@ describe("DiffTab smart diff", () => {
   it("Original order toggle shows GitHub order without group headers, and back", async () => {
     mount();
     await waitFor(() => expect(headers()).toHaveLength(5));
-    fireEvent.click(screen.getByText("Original order"));
+    expect(screen.getByRole("button", { name: "Smart order" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Original order" }));
+    expect(screen.getByRole("button", { name: "Original order" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryAllByTestId("diff-group-header")).toHaveLength(0);
     const paths = screen.getAllByText(/\.(md|yaml|ts)$/).map((e) => e.textContent);
     expect(paths).toEqual(files.map((f) => f.path));
-    fireEvent.click(screen.getByText("Smart Diff · grouped by role"));
+    fireEvent.click(screen.getByRole("button", { name: "Smart order" }));
     expect(headers()).toHaveLength(5);
   });
 
   it("Dismiss posts to /findings/:id/dismiss", async () => {
     reviews = reviewWith([finding()]);
     mount();
-    fireEvent.click(await screen.findByText("Show comments (1)"));
-    fireEvent.click(screen.getByText("Dismiss"));
+    fireEvent.click(await screen.findByText("Dismiss"));
     await waitFor(() => {
       const call = fetchMock.mock.calls.find(([u, i]) => String(u).endsWith("/findings/f1/dismiss") && i?.method === "POST");
       expect(call).toBeTruthy();
@@ -171,8 +175,7 @@ describe("DiffTab smart diff", () => {
   it("Hide comments hides finding cards and the outside block; bars and labels stay", async () => {
     reviews = reviewWith([finding(), finding({ id: "f9", title: "Far away", start_line: 99 })]);
     mount();
-    fireEvent.click(await screen.findByText("Show comments (2)"));
-    expect(screen.getByText("Far away")).toBeTruthy();
+    expect(await screen.findByText("Far away")).toBeTruthy();
     expect(screen.getByText("Findings on lines outside this diff")).toBeTruthy();
     fireEvent.click(screen.getByText("Hide comments (2)"));
     expect(screen.queryByText("Far away")).toBeNull();
@@ -180,5 +183,32 @@ describe("DiffTab smart diff", () => {
     expect(screen.queryByText("Because reasons")).toBeNull();
     expect(screen.getByTestId("line-finding-label")).toBeTruthy();
     expect(screen.getByTestId("line-finding-bar")).toBeTruthy();
+    fireEvent.click(screen.getByText("Show comments (2)"));
+    expect(screen.getByText("Far away")).toBeTruthy();
+  });
+
+  it("a severity counter filters the group's files; clicking it again clears the filter", async () => {
+    // Core lists two files (the other three PR files fall into core too, A9):
+    // a CRITICAL finding on one, a WARNING on the other.
+    const twoInCore = { ...smartDiff, groups: [{ role: "core", files: [sdFile("src/a.ts"), sdFile("test/a.test.ts")] }] };
+    fetchMock.mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith("/smart-diff")) return json(twoInCore);
+      if (url.endsWith("/reviews")) return json(reviews);
+      return json(url.endsWith("/comments") ? [] : {});
+    });
+    reviews = reviewWith([finding(), finding({ id: "f2", severity: "WARNING", file: "test/a.test.ts" })]);
+    mount();
+    const crit = await screen.findByTestId("group-severity-CRITICAL");
+    expect(crit.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(crit);
+    expect(crit.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("test/a.test.ts")).toBeNull();
+    expect(screen.getByText("src/a.ts")).toBeTruthy();
+    expect(headers()[0]!.textContent).toContain("1 of 5 files");
+    fireEvent.click(crit);
+    expect(screen.getByText("test/a.test.ts")).toBeTruthy();
+    expect(headers()[0]!.textContent).toContain("5 files");
+    expect(headers()[0]!.textContent).not.toContain("of 5");
   });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { FindingRecord, PrFile, ReviewRecord, SmartDiffResponse } from "@devdigest/shared";
 import type { DiffFinding } from "@/components/diff-viewer";
-import { countFilesWithFindings, groupFiles, reviewState, selectDiffFindings, toDiffFindings } from "./helpers";
+import { countFindingsBySeverity, filesWithSeverity, groupFiles, reviewState, selectDiffFindings, toDiffFindings } from "./helpers";
 
 const finding = (id: string, over: Partial<FindingRecord> = {}): FindingRecord => ({
   id,
@@ -72,11 +72,43 @@ describe("groupFiles", () => {
   });
 });
 
-describe("countFilesWithFindings", () => {
-  const item = (path: string, muted = false): DiffFinding => ({ id: path + muted, path, line: 1, severity: "WARNING", muted });
-  it("counts files, not findings, and ignores muted ones", () => {
-    const files = [file("a.ts"), file("b.ts"), file("c.ts")];
-    expect(countFilesWithFindings(files, [item("a.ts"), item("a.ts"), item("b.ts", true)])).toBe(1);
+describe("countFindingsBySeverity", () => {
+  const item = (path: string, severity: DiffFinding["severity"], muted = false): DiffFinding => ({
+    id: path + severity + muted,
+    path,
+    line: 1,
+    severity,
+    muted,
+  });
+  it("counts active findings per severity, strongest first, only for these files", () => {
+    const files = [file("a.ts"), file("b.ts")];
+    const items = [
+      item("a.ts", "SUGGESTION"),
+      item("a.ts", "WARNING"),
+      item("b.ts", "SUGGESTION"),
+      item("b.ts", "CRITICAL", true), // dismissed: not counted
+      item("other.ts", "CRITICAL"), // another group's file
+    ];
+    expect(countFindingsBySeverity(files, items)).toEqual([
+      { severity: "WARNING", count: 1 },
+      { severity: "SUGGESTION", count: 2 },
+    ]);
+  });
+  it("is empty when every finding is dismissed", () => {
+    expect(countFindingsBySeverity([file("a.ts")], [item("a.ts", "WARNING", true)])).toEqual([]);
+  });
+});
+
+describe("filesWithSeverity", () => {
+  it("keeps files with an active finding of that severity, in input order", () => {
+    const items: DiffFinding[] = [
+      { id: "1", path: "b.ts", line: 1, severity: "CRITICAL", muted: false },
+      { id: "2", path: "a.ts", line: 1, severity: "CRITICAL", muted: false },
+      { id: "3", path: "c.ts", line: 1, severity: "WARNING", muted: false },
+      { id: "4", path: "d.ts", line: 1, severity: "CRITICAL", muted: true },
+    ];
+    const files = [file("a.ts"), file("b.ts"), file("c.ts"), file("d.ts")];
+    expect(filesWithSeverity(files, items, "CRITICAL").map((f) => f.path)).toEqual(["a.ts", "b.ts"]);
   });
 });
 

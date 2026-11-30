@@ -1,4 +1,5 @@
 import type { SmartDiffRole } from "@devdigest/shared";
+import type { Severity } from "@devdigest/ui";
 
 /** i18n key (under `prReview.smartDiff`) of each role's group label. */
 export const ROLE_LABEL_KEY: Record<
@@ -25,6 +26,12 @@ export const ROLE_COLOR: Record<SmartDiffRole, string> = {
 
 /** Groups whose files start collapsed (low-signal for a reviewer). */
 export const COLLAPSED_ROLES: ReadonlySet<SmartDiffRole> = new Set<SmartDiffRole>(["docs", "boilerplate"]);
+
+/** File order of the Files changed tab: role groups or GitHub's own order. */
+export type DiffOrder = "grouped" | "original";
+
+/** Order of the per-severity counters in a group header (strongest first). */
+export const SEVERITY_ORDER: readonly Severity[] = ["CRITICAL", "WARNING", "SUGGESTION", "INFO"];
 
 /** Role of a file the smart-diff response doesn't know about (stale query). */
 export const UNGROUPED_FALLBACK_ROLE: SmartDiffRole = "core";
