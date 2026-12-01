@@ -2,6 +2,7 @@
    these exact arrays, so a factory refactor must never change them silently. */
 import { describe, expect, it } from "vitest";
 import { agentQueries } from "./agents";
+import { blastQueries } from "./blast";
 import { coreQueries } from "./core";
 import { repoIntelQueries } from "./repo-intel";
 import { reviewQueries } from "./reviews";
@@ -34,6 +35,11 @@ describe("query key factories keep the legacy key literals", () => {
 
   it("repo-intel", () => {
     expect(repoIntelQueries.state("r1").queryKey).toEqual(["repo-intel-state", "r1"]);
+  });
+
+  it("blast", () => {
+    expect(blastQueries.forPull("p1").queryKey).toEqual(["pr-blast", "p1"]);
+    expect(blastQueries.history("p1").queryKey).toEqual(["pr-history", "p1"]);
   });
 
   it("trace", () => {
