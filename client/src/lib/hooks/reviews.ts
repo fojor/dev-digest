@@ -6,6 +6,7 @@ import React from "react";
 import { queryOptions, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, API_BASE } from "../api";
 import { notify } from "../toast";
+import { hasSettledRun } from "../active-runs";
 import { parseRunEvent } from "./parse-run-event";
 import type {
   FindingActionKind,
@@ -14,6 +15,7 @@ import type {
   ReviewRunResponse,
   RunEvent,
   RunSummary,
+  SmartDiffResponse,
 } from "@devdigest/shared";
 
 // ---- Active (in-flight) runs — server-side source of truth ----
@@ -47,16 +49,39 @@ export const reviewQueries = {
       queryKey: ["pr-comments", prId] as const,
       queryFn: () => api.get<PrReviewComment[]>(`/pulls/${prId}/comments`),
     }),
+  smartDiff: (prId: string | null | undefined) =>
+    queryOptions({
+      queryKey: ["smart-diff", prId] as const,
+      queryFn: () => api.get<SmartDiffResponse>(`/pulls/${prId}/smart-diff`),
+    }),
 };
 
 /** In-flight runs for a PR, from the server (agent_runs where status='running').
-   Survives reloads/devices; polls while anything is running so it self-clears. */
+   Survives reloads/devices; polls while anything is running so it self-clears.
+   When a run disappears from the list it has settled, so the reviews and run
+   history are refreshed here (works whichever tab is open). */
 export function usePrActiveRuns(prId: string | null | undefined) {
+  const qc = useQueryClient();
+  const base = reviewQueries.activeRuns(prId);
   return useQuery({
-    ...reviewQueries.activeRuns(prId),
+    ...base,
+    queryFn: async (ctx) => {
+      const prev = qc.getQueryData<ActiveRun[]>(base.queryKey) ?? [];
+      const next = await base.queryFn!(ctx);
+      if (hasSettledRun(prev, next)) {
+        void qc.invalidateQueries({ queryKey: reviewQueries.forPull(prId).queryKey });
+        void qc.invalidateQueries({ queryKey: reviewQueries.runs(prId).queryKey });
+      }
+      return next;
+    },
     enabled: !!prId,
     refetchInterval: (query) => ((query.state.data?.length ?? 0) > 0 ? 4000 : false),
   });
+}
+
+/** Role groups of the PR's files (server-side classifier; no model call). */
+export function usePrSmartDiff(prId: string | null | undefined) {
+  return useQuery({ ...reviewQueries.smartDiff(prId), enabled: !!prId });
 }
 
 // ---- Full run history for a PR (every agent_runs row, any status) ----

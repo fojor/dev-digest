@@ -33,7 +33,7 @@ TypeScript 5.7 · Zod 3.24 · openai SDK 4 (for OpenRouter) · vitest 2 · **npm
 ## Read when
 - Before changing the pipeline → read README.md ("Pipeline")
 - Before changing exports → read README.md ("Public API")
-- Before changing feature behavior → read specs/<feature>.md if it exists
+- Before changing feature behavior → read ../docs/features/<slug>/spec.md (one spec per feature) and specs/<feature>.md (older per-package specs) if they exist
 - Before a design-level change → read docs/
 - Before adding a dependency or a new port → skill `onion-architecture` (this package is the pure core)
 - Before editing anything here → read INSIGHTS.md

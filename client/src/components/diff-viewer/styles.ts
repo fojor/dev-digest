@@ -78,7 +78,7 @@ export function chevronFor(open: boolean): CSSProperties {
 /** Row background per line kind (add/del tinted, others transparent). */
 export function lineRowFor(kind: Line["kind"]): CSSProperties {
   const background = kind === "add" ? "var(--code-add)" : kind === "del" ? "var(--code-del)" : "transparent";
-  return { display: "flex", alignItems: "stretch", fontSize: 13, lineHeight: "20px", background };
+  return { display: "flex", alignItems: "stretch", position: "relative", fontSize: 13, lineHeight: "20px", background };
 }
 
 /** Gutter sign colour per line kind. */
@@ -90,3 +90,34 @@ export function lineSignFor(kind: Line["kind"]): CSSProperties {
     flexShrink: 0,
   };
 }
+
+/** Left bar of a line that hosts an active finding (own element, no border shorthand). */
+export function findingBar(color: string): CSSProperties {
+  return { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: color };
+}
+
+/** Right-hand severity label of a line with a finding. */
+export function findingLabel(color: string): CSSProperties {
+  return {
+    marginLeft: "auto",
+    padding: "0 10px",
+    fontSize: 10.5,
+    textTransform: "uppercase",
+    letterSpacing: "0.05em",
+    color,
+    flexShrink: 0,
+  };
+}
+
+/** Dot in the file header when the file has an active finding. */
+export function fileFindingDot(color: string): CSSProperties {
+  return { width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0 };
+}
+
+/** Rail for finding cards, same indent as the comment threads. */
+export const findingRail: CSSProperties = {
+  margin: "6px 14px 8px 58px",
+  display: "flex",
+  flexDirection: "column",
+  gap: 8,
+};

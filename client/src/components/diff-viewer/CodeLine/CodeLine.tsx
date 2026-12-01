@@ -5,7 +5,9 @@
 import React from "react";
 import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from "../comments";
 import { type Line } from "../helpers";
-import { s, lineRowFor, lineSignFor } from "../styles";
+import { strongestActive, type DiffFinding, type DiffFindingsApi } from "../findings";
+import { SEV } from "@devdigest/ui";
+import { s, lineRowFor, lineSignFor, findingBar, findingLabel, findingRail } from "../styles";
 import { CommentThreadView } from "../CommentThreadView";
 import { InlineComposer } from "../InlineComposer";
 
@@ -14,12 +16,17 @@ export function CodeLine({
   path,
   threads,
   commenting,
+  findings,
+  findingsApi,
   addCommentLabel,
 }: {
   ln: Line;
   path: string;
   threads: CommentThread[];
   commenting?: DiffCommentApi;
+  /** Findings anchored to this line (new side). */
+  findings?: DiffFinding[];
+  findingsApi?: DiffFindingsApi;
   /** Already-translated title/aria-label for the hover "+" button (the caller owns the namespace). */
   addCommentLabel: string;
 }) {
@@ -37,6 +44,7 @@ export function CodeLine({
   const sign = ln.kind === "add" ? "+" : ln.kind === "del" ? "−" : "";
   const target = commenting?.canComment ? commentTargetFor(ln) : null;
   const showAdd = hover && !!target && !composing;
+  const severity = strongestActive(findings);
 
   return (
     <div
@@ -45,6 +53,7 @@ export function CodeLine({
       onMouseLeave={() => setHover(false)}
     >
       <div style={lineRowFor(ln.kind)}>
+        {severity && <span aria-hidden data-testid="line-finding-bar" style={findingBar(SEV[severity].c)} />}
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button
@@ -65,7 +74,20 @@ export function CodeLine({
         <span className="mono" style={s.lineText}>
           {ln.text || " "}
         </span>
+        {severity && findingsApi && (
+          <span className="mono" data-testid="line-finding-label" style={findingLabel(SEV[severity].c)}>
+            {findingsApi.severityLabels[severity]}
+          </span>
+        )}
       </div>
+
+      {findingsApi && findingsApi.show && findings && findings.length > 0 && (
+        <div style={findingRail}>
+          {findings.map((f) => (
+            <React.Fragment key={f.id}>{findingsApi.renderFinding(f)}</React.Fragment>
+          ))}
+        </div>
+      )}
 
       {commenting &&
         commenting.showComments &&

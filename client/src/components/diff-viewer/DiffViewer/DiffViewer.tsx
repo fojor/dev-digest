@@ -8,6 +8,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import type { PrFile } from "@/lib/types";
 import { type DiffCommentApi } from "../comments";
+import type { DiffFindingsApi } from "../findings";
 import { s } from "../styles";
 import { FileCard } from "../FileCard";
 import { fileKeys } from "../helpers";
@@ -15,9 +16,15 @@ import { fileKeys } from "../helpers";
 export function DiffViewer({
   files,
   commenting,
+  findings,
+  defaultCollapsed,
 }: {
   files: PrFile[];
   commenting?: DiffCommentApi;
+  /** Review findings shown in the diff (bars, dots, cards). */
+  findings?: DiffFindingsApi;
+  /** Start every file card collapsed (overrides the auto-expand size rule). */
+  defaultCollapsed?: boolean;
 }) {
   const t = useTranslations("shell");
   if (!files || files.length === 0) {
@@ -27,7 +34,13 @@ export function DiffViewer({
   return (
     <div style={s.list}>
       {files.map((f, i) => (
-        <FileCard key={keys[i]} file={f} commenting={commenting} />
+        <FileCard
+          key={keys[i]}
+          file={f}
+          commenting={commenting}
+          findings={findings}
+          defaultCollapsed={defaultCollapsed}
+        />
       ))}
     </div>
   );

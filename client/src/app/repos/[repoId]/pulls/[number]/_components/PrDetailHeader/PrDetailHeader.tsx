@@ -16,6 +16,8 @@ interface PrDetailHeaderProps {
   onSetTab: (tab: string) => void;
   onRunStart: () => void;
   onRunsStarted: () => void;
+  /** Ref to the sticky root (React 19 ref-as-prop) so the page can measure its height. */
+  ref?: React.Ref<HTMLDivElement>;
 }
 
 export function PrDetailHeader({
@@ -27,6 +29,7 @@ export function PrDetailHeader({
   onSetTab,
   onRunStart,
   onRunsStarted,
+  ref,
 }: PrDetailHeaderProps) {
   const handleRunStart = useCallback(() => {
     onRunStart();
@@ -44,7 +47,7 @@ export function PrDetailHeader({
         : "var(--warn)";
 
   return (
-    <div style={s.root}>
+    <div ref={ref} style={s.root}>
       <div style={s.titleRow}>
         <div style={s.titleCol}>
           <h1 style={s.h1}>

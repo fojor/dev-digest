@@ -1,4 +1,7 @@
 {
+  "overview": {
+    "description": "Description"
+  },
   "finding": {
     "accepted": "accepted",
     "dismissed": "dismissed",
@@ -9,7 +12,8 @@
     "replyToAuthor": "Reply to author",
     "replyPlaceholder": "Reply to the author about this finding…",
     "sendReply": "Send reply",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "outOfScope": "Out of scope"
   },
   "trifecta": {
     "lethal": "LETHAL TRIFECTA — ALL 3 PRESENT",
@@ -54,13 +58,29 @@
   },
   "smartDiff": {
     "coreLabel": "Core",
+    "testsLabel": "Tests",
     "wiringLabel": "Wiring",
+    "docsLabel": "Docs",
     "boilerplateLabel": "Boilerplate",
     "largeTitle": "This PR is large ({lines} changed lines)",
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
-    "filesCount": "{count} files",
+    "filesCount": "{count, plural, one {# file} other {# files}}",
     "findingLines": "{count} finding-lines",
-    "groupedByRole": "Smart Diff · grouped by role"
+    "groupedByRole": "Smart Diff · grouped by role",
+    "smartOrder": "Smart order",
+    "originalOrder": "Original order",
+    "severityCount": "{count} {severity}",
+    "severityFilter": "Filter this group's files by severity",
+    "filesShown": "{shown} of {count, plural, one {# file} other {# files}}",
+    "fileHasFindings": "Has review findings",
+    "reviewNotRun": "Review not run yet",
+    "findingsOutsideDiff": "Findings on lines outside this diff",
+    "severity": {
+      "CRITICAL": "blocker",
+      "WARNING": "warning",
+      "SUGGESTION": "suggestion",
+      "INFO": "info"
+    }
   },
   "list": {
     "breadcrumb": "Pull Requests",
@@ -97,7 +117,7 @@
       "cost": "Cost",
       "updated": "Updated"
     },
-    "filesCount": "{count} files",
+    "filesCount": "{count, plural, one {# file} other {# files}}",
     "errorTitle": "Couldn’t load pull requests",
     "errorBody": "The engine returned an error.",
     "emptyTitle": "No pull requests",
@@ -137,5 +157,11 @@
     "deleteConfirm": "Delete this \"{agent}\" review run and its findings?",
     "agentConfirmFallback": "agent",
     "delete": "Delete this review run"
+  },
+  "diffTab": {
+    "filesChanged": "Files changed · {count} files",
+    "showComments": "Show comments ({count})",
+    "hideComments": "Hide comments ({count})",
+    "commentPostFailed": "Couldn't post the comment to GitHub."
   }
 }
