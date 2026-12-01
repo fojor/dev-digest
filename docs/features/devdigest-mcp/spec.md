@@ -2,6 +2,8 @@
 
 Status: in progress · Size: L (new top-level npm package with 5 tools, SSE+polling wait loop, own CI workflow, `.mcp.json`, PR-gate/tooling wiring; no server or contract changes) · Packages: mcp (new), repo root (`.mcp.json`, `.github/workflows`, docs), tooling (`.claude/**`, main session only) · Branch: lab-04 · Base commit: 9f1c20b · Date: 2026-11-30
 
+> **Superseded in part (2026-12-01):** `get_blast_radius` is no longer a stub. It now calls `GET /pulls/:id/blast` with `{repo, pr_number}` (both required, `changed_files` removed) and returns the map, see [`docs/features/blast-radius/spec.md`](../blast-radius/spec.md) §4.8 and S8. The stub rows below (§2 row 5, §4.2, §4.3, §4.7, AC10, AC12, S5) describe the lab-03 state.
+
 ## 1. Problem
 
 DevDigest is useful only through its web UI on :3000. A coding agent such as Claude Code cannot:
