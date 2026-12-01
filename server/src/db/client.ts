@@ -14,8 +14,14 @@ export interface DbHandle {
  * Create a Drizzle client over postgres-js. Used by the app (one shared handle)
  * and by the Testcontainers harness (per-test handle).
  */
-export function createDb(databaseUrl: string, opts?: { max?: number }): DbHandle {
-  const sql = postgres(databaseUrl, { max: opts?.max ?? 10 });
+/** Default size of the postgres.js connection pool. */
+export const DEFAULT_POOL_MAX = 10;
+
+export function createDb(databaseUrl: string, opts?: { max?: number; idleTimeoutSec?: number }): DbHandle {
+  const sql = postgres(databaseUrl, {
+    max: opts?.max ?? DEFAULT_POOL_MAX,
+    idle_timeout: opts?.idleTimeoutSec,
+  });
   const db = drizzle(sql, { schema });
   return {
     db,
