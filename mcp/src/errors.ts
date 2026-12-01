@@ -46,8 +46,7 @@ export type Condition =
   | { kind: 'run_failed'; runId: string; error: string | null }
   | { kind: 'run_cancelled'; runId: string }
   | { kind: 'run_deleted'; runId: string }
-  | { kind: 'run_not_of_pr'; runId: string; repo: string; prNumber: number }
-  | { kind: 'blast_radius' };
+  | { kind: 'run_not_of_pr'; runId: string; repo: string; prNumber: number };
 
 /** Thrown by resolution / tools; mapped by `toToolError`. */
 export class ToolFailure extends Error {
@@ -130,8 +129,6 @@ function conditionMessage(c: Condition): string {
       return `Run ${c.runId} was deleted. Next: call run_agent_on_pr again.`;
     case 'run_not_of_pr':
       return `Run ${c.runId} is not a run of ${c.repo}#${c.prNumber}. Next: omit run_id to get the latest run per agent.`;
-    case 'blast_radius':
-      return `get_blast_radius is not implemented yet (DevDigest M4 homework); no impact data is available — do not infer impact from this call. Next: use get_findings for review results.`;
   }
 }
 

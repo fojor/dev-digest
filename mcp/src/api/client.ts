@@ -2,6 +2,7 @@ import {
   Agent,
   ApiErrorBody,
   ConventionList,
+  PrBlastRadius,
   PrMeta,
   Repo,
   ReviewRecord,
@@ -31,6 +32,7 @@ export interface ApiClient {
   startReview(prId: string, agentId: string): Promise<ReviewRunResponse>;
   listReviews(prId: string): Promise<ReviewRecord[]>;
   listConventions(repoId: string): Promise<ConventionList>;
+  getBlast(prId: string): Promise<PrBlastRadius>;
   /** Raw SSE response; the caller checks `ok` and reads the body. Never times out on its own. */
   openRunEvents(runId: string, signal: AbortSignal): Promise<Response>;
 }
@@ -129,6 +131,7 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     startReview: (prId, agentId) => request('POST', `/pulls/${seg(prId)}/review`, ReviewRunResponse, { agentId }),
     listReviews: (prId) => request('GET', `/pulls/${seg(prId)}/reviews`, z.array(ReviewRecord)),
     listConventions: (repoId) => request('GET', `/repos/${seg(repoId)}/conventions`, ConventionList),
+    getBlast: (prId) => request('GET', `/pulls/${seg(prId)}/blast`, PrBlastRadius),
     openRunEvents: (runId, signal) =>
       send(`/runs/${seg(runId)}/events`, { method: 'GET', headers: { accept: 'text/event-stream' }, signal }),
   };

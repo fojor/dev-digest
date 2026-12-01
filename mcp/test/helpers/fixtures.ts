@@ -123,3 +123,26 @@ export function candidate(over: Record<string, unknown> = {}): Record<string, un
     ...over,
   };
 }
+
+export function blast(over: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    pr_id: 'pr-3',
+    changed_symbols: [{ name: 'rateLimit', file: 'src/mw/ratelimit.ts', kind: 'function' }],
+    downstream: [
+      {
+        symbol: 'rateLimit',
+        callers: [{ name: 'publicRouter', file: 'src/api/index.ts', line: 23 }],
+        endpoints_affected: ['GET /api/items'],
+        crons_affected: [],
+      },
+    ],
+    summary: '1 changed symbol → 1 caller, 1 endpoint, 0 crons',
+    stats: { symbols: 1, callers: 1, endpoints: 1, crons: 0 },
+    degraded: false,
+    reason: null,
+    indexed_sha: 'idx123',
+    max_callers_per_symbol: 20,
+    facts_by_file: { 'src/api/index.ts': { endpoints: ['GET /api/items'], crons: [] } },
+    ...over,
+  };
+}

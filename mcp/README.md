@@ -25,7 +25,7 @@ Registered in this fixed order. Only `run_agent_on_pr` writes (it starts a paid 
 | `run_agent_on_pr` | `repo` ("owner/name"), `pr_number`, `agent` (id from `list_agents`), `min_severity?` | one `RunResult`: `verdict`, `score`, `summary`, `counts`, `total`, `findings[]` (20 max), `next_offset`, `hint?`; blocks until the run ends |
 | `get_findings` | `repo`, `pr_number`, `agent_id?`, `run_id?`, `min_severity?`, `limit?` (1-50), `offset?`, `detail?` | `{ repo, pr_number, runs: RunResult[], truncated?, hint? }` — latest run per agent; also the way to recover a backgrounded or timed-out run |
 | `get_conventions` | `repo`, `limit?` (1-100), `offset?` | `{ repo, scan, scanning, total, pending, conventions: [{ rule, category, evidence }], next_offset, hint? }` — accepted conventions only; never starts a scan |
-| `get_blast_radius` | `repo`, `pr_number?`, `changed_files?` | always `isError: true` "not implemented yet" (M4 homework); makes no API call |
+| `get_blast_radius` | `repo`, `pr_number` | a PR's blast radius from the prebuilt repo-intel index: changed symbols, callers (file:line), endpoints and crons, counts, `degraded` + `reason` (+ a resync `hint`); same map as `GET /pulls/:id/blast` |
 
 Example sequence the instructions steer the model towards:
 

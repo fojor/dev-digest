@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createApiClient } from '../src/api/client.js';
 import { ApiHttpError, ApiUnreachable, ContractMismatch } from '../src/errors.js';
 import { createFakeApi } from './helpers/fake-api.js';
+import { blast } from './helpers/fixtures.js';
 
 const base = new URL('http://127.0.0.1:3001');
 
@@ -15,6 +16,16 @@ const agent = {
   enabled: true,
   version: 1,
 };
+
+describe('api client getBlast', () => {
+  it('parses a valid body and rejects a contract mismatch', async () => {
+    const api = createFakeApi({ 'GET /pulls/:id/blast': { json: blast() } });
+    const client = createApiClient({ baseUrl: base, fetch: api.fetch });
+    expect((await client.getBlast('pr-3')).stats.callers).toBe(1);
+    api.set('GET /pulls/:id/blast', { json: { pr_id: 'x' } });
+    await expect(client.getBlast('pr-3')).rejects.toBeInstanceOf(ContractMismatch);
+  });
+});
 
 describe('api client', () => {
   it('parses a valid list and sends no Origin header', async () => {

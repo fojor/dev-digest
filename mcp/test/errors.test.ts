@@ -44,7 +44,6 @@ const rows: Array<[string, unknown, ErrorContext, string]> = [
   ['run deleted', new ToolFailure({ kind: 'run_deleted', runId: 'r-1' }), ctx, 'run_agent_on_pr'],
   ['run not of PR', new ToolFailure({ kind: 'run_not_of_pr', runId: 'r-1', repo: 'a/b', prNumber: 3 }), ctx, 'omit run_id'],
   ['contract mismatch', new ContractMismatch('/agents', 'x'), ctx, './scripts/dev.sh'],
-  ['blast radius', new ToolFailure({ kind: 'blast_radius' }), ctx, 'get_findings'],
 ];
 
 describe('toToolError (spec §4.7)', () => {
@@ -71,12 +70,6 @@ describe('toToolError (spec §4.7)', () => {
   it('429 on POST uses retry-after, defaulting to 60', () => {
     expect(toToolError(http(429, 'x', 'm', undefined, 30), { ...ctx, op: 'review' })).toContain('30 s');
     expect(toToolError(http(429, 'x'), { ...ctx, op: 'review' })).toContain('60 s');
-  });
-
-  it('blast radius says not implemented and not to infer impact', () => {
-    const text = toToolError(new ToolFailure({ kind: 'blast_radius' }), ctx);
-    expect(text).toContain('not implemented yet');
-    expect(text).toContain('do not infer impact');
   });
 
   it('unknown errors still lead somewhere', () => {

@@ -7,7 +7,7 @@ import { createServer } from '../src/server.js';
 import { makeDeps } from './helpers/deps.js';
 import type { FakeHandler } from './helpers/fake-api.js';
 import { sseResponse } from './helpers/fake-api.js';
-import { agent, candidate, finding, pull, repo, review, run, UUID_A } from './helpers/fixtures.js';
+import { agent, blast, candidate, finding, pull, repo, review, run, UUID_A } from './helpers/fixtures.js';
 
 const ORDER = ['list_agents', 'run_agent_on_pr', 'get_findings', 'get_conventions', 'get_blast_radius'];
 
@@ -150,12 +150,12 @@ describe('callTool on every tool', () => {
     expect((await callTool(client, 'get_conventions', { repo: 'x/y' })).isError).toBe(true);
   });
 
-  it('get_blast_radius: always an error, no HTTP call', async () => {
-    const { client, api } = await connect();
-    const res = await callTool(client, 'get_blast_radius', { repo: 'acme/api', pr_number: 3 });
-    expect(res.isError).toBe(true);
-    expect(textOf(res)).toContain('not implemented yet');
-    expect(api.calls).toHaveLength(0);
+  it('get_blast_radius: happy and error', async () => {
+    const { client } = await connect({ ...baseRoutes(), 'GET /pulls/:id/blast': { json: blast() } });
+    const out = jsonOf(await callTool(client, 'get_blast_radius', { repo: 'acme/api', pr_number: 3 }));
+    expect(out.stats.callers).toBe(1);
+    expect(out.facts_by_file).toBeUndefined();
+    expect((await callTool(client, 'get_blast_radius', { repo: 'acme/api', pr_number: 99 })).isError).toBe(true);
   });
 
   it('AC6: run_agent_on_pr progress reaches the client through onprogress', async () => {
