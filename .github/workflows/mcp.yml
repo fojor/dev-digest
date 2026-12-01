@@ -1,0 +1,50 @@
+# mcp suite — the DevDigest MCP server (@devdigest/mcp, stdio).
+# A thin HTTP client of the local API: tools, wait loop and formatters are unit-tested against
+# an injected fetch stub, plus a hermetic stdio smoke test of the real entry. Uses npm
+# (package-lock.json).
+#
+# server/src/vendor/shared/** is in the path filter because mcp reads the contracts from it
+# through the @devdigest/shared alias (types and runtime parsing).
+name: mcp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mcp/**'
+      - 'server/src/vendor/shared/**'
+      - '.github/workflows/mcp.yml'
+  # Pull requests: called by pr-self-review.yml (the required check) when the diff touches
+  # this suite — see the `triggers` table in .claude/skills/pr-self-review/scripts/checks.mjs.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npx eslint .
+
+      - run: npm test

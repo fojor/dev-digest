@@ -1,6 +1,6 @@
 # devdigest-mcp — spec & implementation plan
 
-Status: ready · Size: L (new top-level npm package with 5 tools, SSE+polling wait loop, own CI workflow, `.mcp.json`, PR-gate/tooling wiring; no server or contract changes) · Packages: mcp (new), repo root (`.mcp.json`, `.github/workflows`, docs), tooling (`.claude/**`, main session only) · Branch: lab-04 · Base commit: 9f1c20b · Date: 2026-11-30
+Status: in progress · Size: L (new top-level npm package with 5 tools, SSE+polling wait loop, own CI workflow, `.mcp.json`, PR-gate/tooling wiring; no server or contract changes) · Packages: mcp (new), repo root (`.mcp.json`, `.github/workflows`, docs), tooling (`.claude/**`, main session only) · Branch: lab-04 · Base commit: 9f1c20b · Date: 2026-11-30
 
 ## 1. Problem
 
@@ -224,6 +224,7 @@ Contracts are imported read-only from `server/src/vendor/shared` through the ali
 - **AC8** `get_findings`:
   - without `run_id` → latest run per agent;
   - `agent_id` → only that agent's latest run;
+  - `agent_id` with no runs → checked against `GET /agents`: an unknown id is `isError` ("Agent … not found. Next: call list_agents…"); a known agent gets `runs: []` plus a hint to call `run_agent_on_pr`;
   - `run_id` → that run;
   - a running run → `status:'running'` plus a hint, no findings;
   - no runs → `runs: []` plus a hint;
