@@ -14,6 +14,7 @@ import type {
   GitHubReviewPayload,
   CreateReviewCommentInput,
   PrReviewComment,
+  PathPullHistory,
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
@@ -137,6 +138,8 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** Overrides the fixture returned by listMergedPullsForPaths. */
+  history?: PathPullHistory[];
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -248,6 +251,15 @@ export class MockGitHubClient implements GitHubClient {
 
   async listClosingIssues(): Promise<{ owner: string; name: string; number: number }[]> {
     return [];
+  }
+
+  /** Fixture: #101 merged (both paths), #102 merged, #103 unmerged. */
+  async listMergedPullsForPaths(_repo: RepoRef, paths: string[]): Promise<PathPullHistory[]> {
+    const p101 = { number: 101, title: 'Add limiter', author: 'marisa.koch', mergedAt: '2026-05-01T10:00:00Z', body: 'Adds the **limiter**.\n\nMore detail.' };
+    const p102 = { number: 102, title: 'Tune buckets', author: 'dev', mergedAt: '2026-05-10T10:00:00Z', body: null };
+    const p103 = { number: 103, title: 'WIP rewrite', author: 'dev', mergedAt: null, body: 'not merged' };
+    if (this.opts.history) return this.opts.history;
+    return paths.slice(0, 2).map((path, i) => ({ path, pulls: i === 0 ? [p101, p103] : [p101, p102] }));
   }
 
   async currentLogin(): Promise<string> {

@@ -84,6 +84,8 @@ export interface BlastResult {
   factsByFile?: Record<string, { endpoints: string[]; crons: string[] }>;
   degraded?: boolean;
   reason?: DegradedReason;
+  /** The per-changed-symbol caller cap that was applied (MAX_CALLERS_PER_SYMBOL). */
+  maxCallersPerSymbol?: number;
 }
 
 // ---------------------------------------------------------------------------

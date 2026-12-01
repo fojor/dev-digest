@@ -140,6 +140,21 @@ export interface CommitFilesPayload {
   files: CommitFile[];
 }
 
+/** A pull request GitHub associates with a commit (merged or not). */
+export interface MergedPullRef {
+  number: number;
+  title: string;
+  author: string;
+  mergedAt: string | null;
+  body: string | null;
+}
+
+/** Pull requests that touched one path (via the default branch's commit history). */
+export interface PathPullHistory {
+  path: string;
+  pulls: MergedPullRef[];
+}
+
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
   getPullRequest(repo: RepoRef, n: number): Promise<PrDetail>;
@@ -164,6 +179,11 @@ export interface GitHubClient {
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
   /** Issues GitHub itself links as closed by this PR (GraphQL closingIssuesReferences). */
   listClosingIssues(repo: RepoRef, n: number): Promise<{ owner: string; name: string; number: number }[]>;
+  /**
+   * PRs associated with the last `perPath` default-branch commits of each path
+   * (one GraphQL call). Unmerged PRs may appear; callers filter on `mergedAt`.
+   */
+  listMergedPullsForPaths(repo: RepoRef, paths: string[], perPath: number): Promise<PathPullHistory[]>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }

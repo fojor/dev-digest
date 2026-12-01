@@ -82,6 +82,7 @@ flowchart TB
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
     conventions["conventions<br/>/repos/:repoId/conventions · /repos/:repoId/conventions/extract<br/>/conventions/:conventionId"]
+    blast["blast<br/>/pulls/:id/blast · /pulls/:id/history"]
   end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
@@ -91,6 +92,8 @@ flowchart TB
 ```
 
 Smart Diff: role groups + finding lines of the latest review per agent; no model call.
+
+Blast radius: read from the repo-intel index, no model call. Prior PRs (`/pulls/:id/history`): merged PRs touching the same files, read from GitHub (needs a token), no model call.
 
 ## Environment
 
