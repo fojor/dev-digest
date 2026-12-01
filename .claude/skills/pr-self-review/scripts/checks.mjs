@@ -22,7 +22,7 @@ const PNPM = ['npx', '-y', 'pnpm@10']; // pnpm ≥11 ignores package.json "pnpm"
 /**
  * Which gates run for which package. `triggers`: changed paths that make the package's gates run
  * (docs-only changes do not). Keep in sync with the `paths:` of .github/workflows/{client,
- * server-unit,reviewer-core}.yml — ci.mjs uses the same table to decide which suites CI calls.
+ * server-unit,reviewer-core,mcp}.yml — ci.mjs uses the same table to decide which suites CI calls.
  */
 export const PACKAGE_GATES = {
   client: {
@@ -47,6 +47,15 @@ export const PACKAGE_GATES = {
   'reviewer-core': {
     // reviewer-core aliases @devdigest/shared to server/src/vendor/shared
     triggers: ['reviewer-core/**', 'server/src/vendor/shared/**', '.github/workflows/reviewer-core.yml'],
+    commands: [
+      { name: 'lint', argv: ['npm', 'run', 'lint'] },
+      { name: 'typecheck', argv: ['npm', 'run', 'typecheck'] },
+      { name: 'test', argv: ['npm', 'test'] },
+    ],
+  },
+  mcp: {
+    // mcp aliases @devdigest/shared to server/src/vendor/shared (read-only consumer of the contracts)
+    triggers: ['mcp/**', 'server/src/vendor/shared/**', '.github/workflows/mcp.yml'],
     commands: [
       { name: 'lint', argv: ['npm', 'run', 'lint'] },
       { name: 'typecheck', argv: ['npm', 'run', 'typecheck'] },
@@ -154,10 +163,10 @@ export function ruleContractDrift({ repo }) {
   }];
 }
 
-const PACKAGE_MANAGER = { client: 'pnpm', server: 'pnpm', 'reviewer-core': 'npm', e2e: 'npm' };
+const PACKAGE_MANAGER = { client: 'pnpm', server: 'pnpm', 'reviewer-core': 'npm', mcp: 'npm', e2e: 'npm' };
 const LOCKFILE = { pnpm: 'pnpm-lock.yaml', npm: 'package-lock.json' };
 
-/** pnpm in client/ + server/, npm in reviewer-core/ + e2e/ — never the other lockfile, never yarn. */
+/** pnpm in client/ + server/, npm in reviewer-core/ + mcp/ + e2e/ — never the other lockfile, never yarn. */
 export function rulePackageManagerMix({ plan }) {
   const findings = [];
   for (const f of plan.files) {

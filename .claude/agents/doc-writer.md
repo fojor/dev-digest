@@ -31,7 +31,7 @@ shows, and you add a diagram when it answers a question better than prose.
 
 - **Markdown docs only** (hook `write-scope.mjs docs`): `docs/features/**/*.md`, `docs/adr/*.md`,
   `docs/agent-prompts/README.md`, `docs/agent-prompts/choosing-a-model.md`, `docs/ONBOARDING.md`,
-  `docs/skills/README.md`, `README.md`, `TESTING.md`, `{client,server,reviewer-core,e2e}/README.md`,
+  `docs/skills/README.md`, `README.md`, `TESTING.md`, `{client,server,reviewer-core,mcp,e2e}/README.md`,
   `server/src/modules/*/README.md`.
 - **Never:** code; `CLAUDE.md` (propose the lines in the report); `INSIGHTS*.md` (propose "Insight
   candidates" for the engineering-insights skill); `docs/research/**`

@@ -16,7 +16,7 @@ const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'write-scope-
 const projectDir = path.join(base, 'repo');
 const scratch = path.join(base, 'scratchpad');
 for (const d of ['client/src/app/skills/_components/SkillCard', 'server/test/helpers', 'server/src/modules/repo-intel',
-  'reviewer-core/test', 'docs/features/run-cost', 'docs/adr', 'docs/agent-prompts', scratch]) {
+  'reviewer-core/test', 'mcp/test/tools', 'mcp/src', 'docs/features/run-cost', 'docs/adr', 'docs/agent-prompts', scratch]) {
   fs.mkdirSync(path.isAbsolute(d) ? d : path.join(projectDir, d), { recursive: true });
 }
 after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -29,9 +29,13 @@ const table = [
   ['tests', 'server/test/foo.it.test.ts', true],
   ['tests', 'server/test/helpers/runs.ts', true],
   ['tests', 'reviewer-core/test/x.test.ts', true],
+  ['tests', 'mcp/test/x.test.ts', true],
+  ['tests', 'mcp/test/tools/get-findings.test.ts', true],
   ['tests', path.join(scratch, 'tsconfig.rc-tests.json'), true],
   // tests deny
   ['tests', 'server/src/adapters/mocks.ts', false],
+  ['tests', 'mcp/src/wait.ts', false],
+  ['tests', 'mcp/INSIGHTS.md', false],
   ['tests', 'client/src/lib/api.ts', false],
   ['tests', 'client/src/vendor/ui/x.test.tsx', false],
   ['tests', 'server/test/../src/app.ts', false],
@@ -48,6 +52,7 @@ const table = [
   ['docs', 'server/README.md', true],
   ['docs', 'server/src/modules/repo-intel/README.md', true],
   ['docs', 'TESTING.md', true],
+  ['docs', 'mcp/README.md', true],
   ['docs', 'docs/agent-prompts/README.md', true],
   ['docs', 'docs/ONBOARDING.md', true],
   // docs deny

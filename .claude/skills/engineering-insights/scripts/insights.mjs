@@ -14,7 +14,7 @@ export const PROJECT_DIR = path.resolve(
   process.env.CLAUDE_PROJECT_DIR || path.join(HERE, '..', '..', '..', '..'),
 );
 
-export const MODULES = ['client', 'server', 'reviewer-core', 'e2e', 'root'];
+export const MODULES = ['client', 'server', 'reviewer-core', 'mcp', 'e2e', 'root'];
 export const SECTIONS = [
   'What Works',
   "What Doesn't Work",
@@ -57,6 +57,7 @@ const KEYWORDS = {
   client: [/\bclient\b/i, /клієнт/i, /\bnext(\.js)?\b/i, /\breact\b/i, /\bui\b/i, /\bfrontend\b/i, /фронт/i, /\bcomponent/i, /компонент/i, /сторінк/i],
   server: [/\bserver\b/i, /сервер/i, /\bfastify\b/i, /\bdrizzle\b/i, /\broutes?\b/i, /роут/i, /\bmigrat/i, /міграц/i, /\bdb\b/i, /\bpostgres/i, /\bpgvector\b/i, /\bjobs?\b/i, /\bapi\b/i, /бекенд/i, /\bbackend\b/i, /repo-intel/i],
   'reviewer-core': [/reviewer-core/i, /reviewer core/i, /движ(ок|к)/i, /\bagent prompt/i, /промпт/i, /\bgrounding\b/i, /review engine/i],
+  mcp: [/\bmcp\b/i, /model context protocol/i, /devdigest-mcp/i],
   e2e: [/\be2e\b/i, /\bplaywright\b/i, /end-to-end/i, /браузерн/i],
   root: [/\bscripts?\//i, /dev\.sh/i, /e2e\.sh/i, /\bci\b/i, /github actions/i, /\bworkflows?\b/i, /docker/i, /монорепо/i, /\bmonorepo\b/i, /vendor\/shared/i, /контракт/i],
 };
@@ -69,7 +70,7 @@ export function detectFromPrompt(prompt) {
     if (patterns.some((re) => re.test(text))) found.add(mod);
   }
   // Explicit file paths in the prompt win over keywords.
-  for (const m of text.matchAll(/(?:^|[\s`'"(])((?:client|server|reviewer-core|e2e|scripts|docs)\/[\w./-]+)/g)) {
+  for (const m of text.matchAll(/(?:^|[\s`'"(])((?:client|server|reviewer-core|mcp|e2e|scripts|docs)\/[\w./-]+)/g)) {
     const mod = routePath(m[1]);
     if (mod) found.add(mod);
   }

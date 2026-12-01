@@ -77,6 +77,7 @@ describe('packagesToGate', () => {
     const p = (paths) => ({ files: paths.map((x) => ({ path: x })) });
     assert.deepEqual(packagesToGate(p(['client/src/a.ts'])), ['client']);
     assert.deepEqual(packagesToGate(p(['reviewer-core/src/c.ts'])), ['server', 'reviewer-core']);
+    assert.deepEqual(packagesToGate(p(['mcp/src/wait.ts'])), ['mcp']);
     assert.deepEqual(packagesToGate(p(['client/INSIGHTS.md', 'docs/x.md'])), []);
     assert.deepEqual(packagesToGate(p(['e2e/run.ts'])), ['e2e']);
   });
@@ -145,6 +146,14 @@ describe('repo rules', () => {
     const found = byRule(rulesOnly(), 'repo/package-manager-mix');
     assert.equal(found.length, 1);
     assert.equal(found[0].file, 'client/package-lock.json');
+    assert.equal(found[0].severity, 'CRITICAL');
+  });
+
+  test('package-manager mix: pnpm-lock.yaml in mcp/ (an npm package) is CRITICAL', () => {
+    write('mcp/pnpm-lock.yaml', 'lockfileVersion: 9.0\n');
+    const found = byRule(rulesOnly(), 'repo/package-manager-mix');
+    assert.equal(found.length, 1);
+    assert.equal(found[0].file, 'mcp/pnpm-lock.yaml');
     assert.equal(found[0].severity, 'CRITICAL');
   });
 

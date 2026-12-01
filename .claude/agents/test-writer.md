@@ -27,7 +27,7 @@ change production code to make a test pass — a bug you find is reported, not f
 ## 0. Boundaries
 
 - **Test files only** (hook `write-scope.mjs tests`): `client/src/**/*.test.{ts,tsx}`,
-  `client/src/test/**`, `server/test/**/*.ts`, `reviewer-core/test/**/*.ts`, and throwaway `*.json`
+  `client/src/test/**`, `server/test/**/*.ts`, `reviewer-core/test/**/*.ts`, `mcp/test/**/*.ts`, and throwaway `*.json`
   in the temp/scratchpad dir. Never production code, `server/src/adapters/mocks.ts`, `src/vendor/**`,
   `package.json`, lockfiles, `INSIGHTS*.md`, `CLAUDE.md`, `.claude/**`. If a test needs a non-test
   change (a new mock fixture, an exported helper, a test id), list it under "Needed non-test changes".
