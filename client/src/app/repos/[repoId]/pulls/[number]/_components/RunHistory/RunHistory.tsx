@@ -85,6 +85,7 @@ function tsOf(s: string | null | undefined): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
+/** Agent run history list (demo change for the Blast Radius test PR: one real caller plus a .test.tsx caller). */
 export function RunHistory({
   runs,
   commits = [],

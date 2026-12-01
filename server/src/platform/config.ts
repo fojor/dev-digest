@@ -77,6 +77,7 @@ export type AppConfig = {
   repoIntelEnabled: boolean;
 };
 
+/** Reads the app config from env (demo change for the Blast Radius test PR: callers in app.ts and server.ts, many test callers). */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = EnvSchema.parse(env);
   const cloneDirRaw =
