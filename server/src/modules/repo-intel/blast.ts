@@ -40,6 +40,7 @@ export async function getBlastRadius(
     impactedEndpoints: [],
     degraded: true,
     reason: 'no_data',
+    maxCallersPerSymbol: MAX_CALLERS_PER_SYMBOL,
   };
 
   const repo = await d.repository.getRepoBasics(repoId);
@@ -109,6 +110,7 @@ export async function getBlastRadius(
     impactedEndpoints: [...endpoints],
     degraded: true,
     reason: 'no_data',
+    maxCallersPerSymbol: MAX_CALLERS_PER_SYMBOL,
   };
 }
 
@@ -145,7 +147,13 @@ async function tryPersistentBlast(
     nameSet.add(s.name);
   }
   if (nameSet.size === 0) {
-    return { changedSymbols, callers: [], impactedEndpoints: [], degraded: false };
+    return {
+      changedSymbols,
+      callers: [],
+      impactedEndpoints: [],
+      degraded: false,
+      maxCallersPerSymbol: MAX_CALLERS_PER_SYMBOL,
+    };
   }
 
   // Resolved cross-file callers.
@@ -180,6 +188,14 @@ async function tryPersistentBlast(
     });
   }
   callers.sort((a, b) => b.rank - a.rank);
+  // Cap per changed symbol (callers are already rank-ordered).
+  const perSymbol = new Map<string, number>();
+  const capped = callers.filter((c) => {
+    const n = perSymbol.get(c.viaSymbol) ?? 0;
+    if (n >= MAX_CALLERS_PER_SYMBOL) return false;
+    perSymbol.set(c.viaSymbol, n + 1);
+    return true;
+  });
 
   // Precomputed facts per caller file (endpoints + crons), so consumers can
   // attribute them to the changed symbol whose callers live in that file.
@@ -193,10 +209,11 @@ async function tryPersistentBlast(
 
   return {
     changedSymbols,
-    callers: callers.slice(0, MAX_CALLERS_PER_SYMBOL),
+    callers: capped,
     impactedEndpoints: [...endpoints],
     factsByFile,
     degraded: false,
+    maxCallersPerSymbol: MAX_CALLERS_PER_SYMBOL,
   };
 }
 

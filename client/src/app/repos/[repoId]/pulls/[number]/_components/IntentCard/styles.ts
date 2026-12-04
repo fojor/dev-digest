@@ -43,5 +43,14 @@ export const s = {
   list: { margin: 0, paddingLeft: 18, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.55 } satisfies CSSProperties,
   muted: { fontSize: 13, color: "var(--text-muted)" } satisfies CSSProperties,
   notice: { fontSize: 13, color: "var(--text-secondary)" } satisfies CSSProperties,
-  footer: { display: "flex", alignItems: "center", gap: 10, fontSize: 12, color: "var(--text-muted)" } satisfies CSSProperties,
+  // marginTop auto: when the card is stretched to the Overview row, the footer sits at the bottom,
+  // level with "Prior PRs touching these files" in the Blast radius card next to it.
+  footer: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    fontSize: 12,
+    color: "var(--text-muted)",
+    marginTop: "auto",
+  } satisfies CSSProperties,
 } as const;

@@ -50,6 +50,43 @@ export const BlastRadius = z.object({
 });
 export type BlastRadius = z.infer<typeof BlastRadius>;
 
+/** Why a blast map may be incomplete. Mirrors repo-intel's degraded reasons. */
+export const BlastDegradedReason = z.enum([
+  'flag_off',
+  'index_failed',
+  'index_partial',
+  'repo_too_large',
+  'no_data',
+]);
+export type BlastDegradedReason = z.infer<typeof BlastDegradedReason>;
+
+export const BlastStats = z.object({
+  symbols: z.number().int(),
+  callers: z.number().int(),
+  endpoints: z.number().int(),
+  crons: z.number().int(),
+});
+export type BlastStats = z.infer<typeof BlastStats>;
+
+/** Endpoints and crons extracted from one caller file. */
+export const BlastFileFacts = z.object({
+  endpoints: z.array(z.string()),
+  crons: z.array(z.string()),
+});
+export type BlastFileFacts = z.infer<typeof BlastFileFacts>;
+
+/** `GET /pulls/:id/blast` response: the BlastRadius plus completeness and counts. */
+export const PrBlastRadius = BlastRadius.extend({
+  pr_id: z.string(),
+  stats: BlastStats,
+  degraded: z.boolean(),
+  reason: BlastDegradedReason.nullable(),
+  indexed_sha: z.string().nullable(),
+  max_callers_per_symbol: z.number().int(),
+  facts_by_file: z.record(BlastFileFacts),
+});
+export type PrBlastRadius = z.infer<typeof PrBlastRadius>;
+
 // ---- Risks ----
 export const RiskSeverity = z.enum(['high', 'medium', 'low']);
 export type RiskSeverity = z.infer<typeof RiskSeverity>;

@@ -1,12 +1,13 @@
 # DevDigest — local AI review of pull requests (starter; M1–M8 roadmap in README.md)
 
 ## Stack
-Node ≥22 · pnpm ≥10 · TypeScript 5.x · Zod 3.25 (not v4) · vitest 2 · Postgres 16 + pgvector (Docker) · GitHub Actions (6 workflows; PRs go through the required `pr-self-review.yml` gate)
+Node ≥22 · pnpm ≥10 · TypeScript 5.x · Zod 3.25 (not v4) · vitest 2 · Postgres 16 + pgvector (Docker) · GitHub Actions (7 workflows; PRs go through the required `pr-self-review.yml` gate)
 
 ## Map
 - client/        — Next.js 15 UI :3000              → client/CLAUDE.md
 - server/        — Fastify 5 API :3001 + DB + jobs  → server/CLAUDE.md
 - reviewer-core/ — pure review engine (no DB/FS)    → reviewer-core/CLAUDE.md
+- mcp/           — devdigest MCP server (stdio, npm) → mcp/CLAUDE.md
 - e2e/           — deterministic browser flows      → e2e/CLAUDE.md
 - docs/          — cross-cutting docs (onboarding, agent prompts); docs/features/<slug>/spec.md — one spec per feature (planner writes it, doc-writer turns it into the implementation record)
 - scripts/       — dev.sh (whole stack), e2e.sh (hermetic e2e)
@@ -23,7 +24,7 @@ Working in a subproject → read its CLAUDE.md first (auto-loading is unreliable
 ## Cross-package conventions
 - All documentation is written in English: CLAUDE.md, README, docs/, specs, INSIGHTS entries, code comments. When you edit an existing non-English doc, write your additions in English.
 - There is NO monorepo workspace: each package has its own package.json and lockfile.
-  pnpm — client/, server/; npm — reviewer-core/, e2e/. Don't mix them.
+  pnpm — client/, server/; npm — reviewer-core/, e2e/, mcp/. Don't mix them.
 - Code is shared between packages via tsconfig path aliases; server imports the sources of ../reviewer-core/src
 - Zod contracts are copied twice: server/src/vendor/shared (source of truth) and client/src/vendor/shared; they must stay byte-identical —
   `scripts/check-contracts.sh` enforces it in CI (client workflow).

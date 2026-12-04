@@ -93,7 +93,7 @@
       "priority": 4,
       "paths": ["server/src/vendor/shared/**/*.ts", "client/src/vendor/shared/**/*.ts"],
       "triggers": {
-        "scope": ["{client,server,reviewer-core}/src/**/*.{ts,tsx}"],
+        "scope": ["{client,server,reviewer-core,mcp}/src/**/*.{ts,tsx}"],
         "patterns": ["from ['\"]zod['\"]"]
       },
       "references": []
@@ -108,7 +108,7 @@
     "typescript-expert": {
       "side": "fullstack",
       "priority": 6,
-      "paths": ["{client,server,reviewer-core,e2e}/**/*.{ts,tsx}"],
+      "paths": ["{client,server,reviewer-core,mcp,e2e}/**/*.{ts,tsx}"],
       "exclude": ["**/vendor/**", "**/*.d.ts"],
       "references": []
     }

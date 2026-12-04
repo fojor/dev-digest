@@ -25,8 +25,13 @@ describe('annotation', () => {
 
 describe('suite selection mirrors the CI path filters', () => {
   const p = (...paths) => packagesToGate({ files: paths.map((x) => ({ path: x })) });
-  test('vendored contracts run client, server and reviewer-core', () => {
-    assert.deepEqual(p('server/src/vendor/shared/contracts/findings.ts'), ['client', 'server', 'reviewer-core']);
+  test('vendored contracts run client, server, reviewer-core and mcp', () => {
+    assert.deepEqual(p('server/src/vendor/shared/contracts/findings.ts'), ['client', 'server', 'reviewer-core', 'mcp']);
+  });
+  test('mcp sources and its workflow run only the mcp suite', () => {
+    assert.deepEqual(p('mcp/src/index.ts'), ['mcp']);
+    assert.deepEqual(p('.github/workflows/mcp.yml'), ['mcp']);
+    assert.deepEqual(p('mcp/README.md'), []);
   });
   test('a workflow file runs its own suite', () => {
     assert.deepEqual(p('.github/workflows/client.yml'), ['client']);
@@ -65,6 +70,7 @@ describe('ci.mjs process', () => {
       const outputs = fs.readFileSync(out, 'utf8');
       assert.match(outputs, /^client=true$/m);
       assert.match(outputs, /^server=false$/m);
+      assert.match(outputs, /^mcp=false$/m);
       assert.match(fs.readFileSync(sum, 'utf8'), /\*\*FAIL\*\* · CRITICAL 1/);
     } finally {
       fs.rmSync(repo, { recursive: true, force: true });

@@ -104,6 +104,7 @@ Run from the package folder; record the command, the result and the last lines o
 | server, DB code changed | `pnpm exec vitest run .it.test` — needs Docker; under OrbStack prefix `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock TESTCONTAINERS_RYUK_DISABLED=true`. No Docker → report it under "Not verified" |
 | reviewer-core | `npm run typecheck` · `npm test` · `npx eslint .` · **and** the server `pnpm typecheck` |
 | reviewer-core tests changed | typecheck the new test files too (`npm run typecheck` covers only `src/**`), e.g. `npx tsc --noEmit -p <throwaway tsconfig including test/>` written to the scratchpad, not the repo |
+| mcp | `npm run typecheck` · `npx eslint .` · `npm test` (spawns the stdio entry; no stack needed) |
 | contracts changed | `scripts/check-contracts.sh` (from the repo root) |
 | e2e | only if the plan asks: `../scripts/e2e.sh` |
 

@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = path.resolve(HERE, '..');
 export const DEFAULT_MAP = path.join(SKILL_DIR, 'skill-map.json');
-export const PACKAGES = ['client', 'server', 'reviewer-core', 'e2e'];
+export const PACKAGES = ['client', 'server', 'reviewer-core', 'mcp', 'e2e'];
 
 /** All run artifacts live under <repo>/.devdigest/cache/pr-self-review (git-ignored). */
 export const cacheDir = (repo) => path.join(repo, '.devdigest', 'cache', 'pr-self-review');

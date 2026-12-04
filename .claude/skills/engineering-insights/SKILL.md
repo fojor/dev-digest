@@ -1,6 +1,6 @@
 ---
 name: engineering-insights
-description: Reads and appends non-obvious, cold-actionable engineering insights to the per-module INSIGHTS.md (client/, server/, reviewer-core/, e2e/, root INSIGHTS.md for cross-package work). Use before working in a module, the moment something non-obvious happens (a dead end, a user correction, a library quirk, a recurring error, a decision with a reason), and at session wrap-up. `/engineering-insights review [module]` audits a file for duplicates, contradictions and stale entries.
+description: Reads and appends non-obvious, cold-actionable engineering insights to the per-module INSIGHTS.md (client/, server/, reviewer-core/, mcp/, e2e/, root INSIGHTS.md for cross-package work). Use before working in a module, the moment something non-obvious happens (a dead end, a user correction, a library quirk, a recurring error, a decision with a reason), and at session wrap-up. `/engineering-insights review [module]` audits a file for duplicates, contradictions and stale entries.
 when_to_use: Triggers - "save insight", "log this learning", "what did we learn", "wrap-up", "запиши інсайт", "/engineering-insights", a Stop-hook wrap-up request, an <insights> block injected into the prompt.
 argument-hint: "[review] [module]"
 ---
@@ -12,7 +12,7 @@ Hooks (`.claude/settings.json`) guarantee the loop runs; this skill decides WHAT
 Script: `S=.claude/skills/engineering-insights/scripts/insights.mjs` → `node $S <command>` (no args prints usage).
 
 ## 1. Where (routing)
-- The file of the module the task touched: `node $S route <changed paths>` → `client | server | reviewer-core | e2e | root`.
+- The file of the module the task touched: `node $S route <changed paths>` → `client | server | reviewer-core | mcp | e2e | root`.
 - Cross-package work, `scripts/`, `docs/`, CI, docker, `vendor/shared` contracts → `root` (the root INSIGHTS.md).
 - One insight goes to one file, the most specific one. Never duplicate across files.
 

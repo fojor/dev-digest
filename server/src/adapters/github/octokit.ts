@@ -11,10 +11,15 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  PathPullHistory,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
+import { ExternalServiceError } from '../../platform/errors.js';
 
 const TIMEOUT = 30_000;
+/** Upper bound of aliased `history(path:)` fields in one GraphQL document. */
+const MAX_HISTORY_PATHS = 10;
+const ASSOCIATED_PRS_PER_COMMIT = 3;
 
 function mapStatus(state: string, merged: boolean | undefined): PrStatus {
   if (merged) return 'merged';
@@ -402,6 +407,73 @@ export class OctokitGitHubClient implements GitHubClient {
       if (node) out.push({ owner: node.repository.owner.login, name: node.repository.name, number: node.number });
     }
     return out;
+  }
+
+  async listMergedPullsForPaths(repo: RepoRef, paths: string[], perPath: number): Promise<PathPullHistory[]> {
+    const used = paths.slice(0, MAX_HISTORY_PATHS);
+    if (used.length === 0) return [];
+    interface PullNode {
+      number: number;
+      title: string;
+      mergedAt: string | null;
+      body: string | null;
+      author: { login: string } | null;
+    }
+    interface HistoryResponse {
+      repository?: {
+        defaultBranchRef?: {
+          target?: Record<string, { nodes?: ({ associatedPullRequests?: { nodes?: (PullNode | null)[] } } | null)[] } | undefined>;
+        } | null;
+      } | null;
+    }
+    // Aliases and variable names come from the index only; paths travel as variables.
+    const decls = used.map((_, i) => `$p${i}: String!`).join(', ');
+    const fields = used
+      .map(
+        (_, i) => `p${i}: history(path: $p${i}, first: $n) {
+              nodes { associatedPullRequests(first: ${ASSOCIATED_PRS_PER_COMMIT}) { nodes { number title mergedAt body author { login } } } }
+            }`,
+      )
+      .join('\n');
+    const query = `query($owner: String!, $name: String!, $n: Int!, ${decls}) {
+      repository(owner: $owner, name: $name) {
+        defaultBranchRef { target { ... on Commit { ${fields} } } }
+      }
+    }`;
+    const variables: Record<string, string | number> = { owner: repo.owner, name: repo.name, n: perPath };
+    used.forEach((p, i) => {
+      variables[`p${i}`] = p;
+    });
+    let res: HistoryResponse;
+    try {
+      res = await withRetry(() =>
+        withTimeout(this.octokit.graphql<HistoryResponse>(query, variables), TIMEOUT),
+      );
+    } catch (err) {
+      // Spec C16: SDK errors leave the adapter as ExternalServiceError (502), not as a raw Octokit error.
+      const status = (err as { status?: unknown }).status;
+      throw new ExternalServiceError('GitHub history query failed', {
+        status: typeof status === 'number' ? status : undefined,
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+    const target = res.repository?.defaultBranchRef?.target ?? {};
+    return used.map((path, i) => {
+      const pulls: PathPullHistory['pulls'] = [];
+      for (const commit of target[`p${i}`]?.nodes ?? []) {
+        for (const pr of commit?.associatedPullRequests?.nodes ?? []) {
+          if (!pr) continue;
+          pulls.push({
+            number: pr.number,
+            title: pr.title,
+            author: pr.author?.login ?? 'ghost',
+            mergedAt: pr.mergedAt,
+            body: pr.body,
+          });
+        }
+      }
+      return { path, pulls };
+    });
   }
 
   async currentLogin(): Promise<string> {

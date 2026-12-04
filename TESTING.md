@@ -30,14 +30,15 @@ If a test wouldn't catch a class of regression we care about, we don't write it.
 | server-unit | `server/` | unit (hermetic) | vitest | `server-unit.yml` | no |
 | server-integration | `server/` | integration (real Postgres) | vitest | `server-integration.yml` | **yes** |
 | reviewer-core | `reviewer-core/` | unit (engine) | vitest | `reviewer-core.yml` | no |
+| mcp | `mcp/` | unit + in-memory MCP + stdio smoke (stubbed API) | vitest | `mcp.yml` | no |
 | e2e web | `e2e/` | browser e2e (deterministic) | agent-browser + `run.ts` | `e2e-web.yml` | yes (stack) |
 | pr-self-review | repo | repo rules + calls client / server-unit / reviewer-core | node `ci.mjs` | `pr-self-review.yml` | no |
 
 **Pull requests into `main`** run through `pr-self-review.yml`, the single required
 check (`gate`): it runs the repo rules of the local `pr-self-review` skill (contract
 drift, package-manager mix, lockfile sync, secrets, English-only), then calls
-`client.yml`, `server-unit.yml` and `reviewer-core.yml` as reusable workflows for the
-packages the diff touches, and fails if any of them failed. Those three no longer have a
+`client.yml`, `server-unit.yml`, `reviewer-core.yml` and `mcp.yml` as reusable workflows for the
+packages the diff touches, and fails if any of them failed. Those four no longer have a
 `pull_request` trigger of their own (only `push` to `main`); which suite a path triggers
 is the `triggers` table in `.claude/skills/pr-self-review/scripts/checks.mjs` — change it
 together with their `push.paths`. `server-integration.yml` and `e2e-web.yml` stay
@@ -66,6 +67,13 @@ Docker is unavailable.
 **reviewer-core** — the pure engine: `toReview` selection, prompt construction,
 and a `run` with a stubbed model → grounded findings. No DB / GitHub / FS.
 
+**mcp** — the MCP server (`@devdigest/mcp`): formatters, id resolution, the SSE + polling
+wait loop (fake time, no sleeps), error mapping (a table-driven test for every row) and the
+tools, all against an injected `fetch` stub; `server.test.ts` drives the five tools through an
+in-memory MCP client (incl. the list_agents → run_agent_on_pr → get_findings scenario) and
+`stdio.smoke.test.ts` spawns the real entry. No network, no LLM. `test/live.smoke.ts` is a
+manual script against a running stack and is never run in CI.
+
 **e2e web** — see `e2e/README.md`. Deterministic agent-browser flows over the
 main journeys (boot → PR list → PR detail; agents) against a real seeded stack.
 No `chat`, no model key.
@@ -76,6 +84,7 @@ No `chat`, no model key.
 # per package
 cd client        && pnpm test           # + pnpm typecheck
 cd reviewer-core && npm test
+cd mcp           && npm test            # + npm run typecheck && npx eslint .
 
 # server — the unit/integration split (see note below)
 cd server && pnpm exec vitest run --exclude '**/*.it.test.ts'   # unit, no Docker

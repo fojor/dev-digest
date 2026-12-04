@@ -117,6 +117,7 @@ describe('helpers', () => {
   test('packageOf', () => {
     assert.equal(packageOf('client/src/a.ts'), 'client');
     assert.equal(packageOf('reviewer-core/src/a.ts'), 'reviewer-core');
+    assert.equal(packageOf('mcp/src/a.ts'), 'mcp');
     assert.equal(packageOf('docs/a.md'), 'root');
   });
 });
