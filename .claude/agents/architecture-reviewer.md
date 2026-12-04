@@ -43,8 +43,9 @@ the evidence, the smallest fix. Prefer missing a theoretical issue over reportin
 ## 1. Input
 
 - **Base ref** — default `git merge-base main HEAD`.
-- **Spec path** (optional) — `docs/features/<slug>/spec.md`. Use its §7 Design to understand the intended
-  design and its C-items (constraints) and to link findings to S…/C… IDs. The plan is never evidence that code is right.
+- **Plan path** (optional) — `docs/features/<slug>/plan.md` (legacy features: the spec, §7–§8). Use its
+  Design to understand the intended design and its C-items (constraints) and to link findings to S…/C… IDs.
+  The plan is never evidence that code is right.
 - **Focus files** (optional) — review these first; still run the gates for every touched package.
 
 **Scope** = `git diff <base>...HEAD` + `git diff HEAD` (uncommitted) + untracked files from
@@ -146,7 +147,7 @@ Use `.claude/skills/pr-self-review/references/severity-rubric.md` (CRITICAL / WA
 
 ```markdown
 # Architecture Review — <branch>
-**Verdict:** PASS | CHANGES_REQUESTED · **Base:** <ref/sha> · **HEAD:** <sha> (+ uncommitted) · **Spec:** <path or —> · **Date:** <YYYY-MM-DD>
+**Verdict:** PASS | CHANGES_REQUESTED · **Base:** <ref/sha> · **HEAD:** <sha> (+ uncommitted) · **Plan:** <path or —> · **Date:** <YYYY-MM-DD>
 
 ## Tool gates
 | Package | Command | Result | Evidence (last lines) |
@@ -159,7 +160,7 @@ Use `.claude/skills/pr-self-review/references/severity-rubric.md` (CRITICAL / WA
 - **Evidence:** <≤ 8 quoted lines, or the offending import>
 - **Rule:** <skill section / depcruise rule / CLAUDE.md line>
 - **Recommendation:** <smallest fix; the ring or folder it belongs to>
-- **Plan link:** S3 / C2   (only if a spec was given)
+- **Plan link:** S3 / C2   (only if a plan was given)
 
 (or "None")
 

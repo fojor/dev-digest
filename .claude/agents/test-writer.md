@@ -47,8 +47,8 @@ change production code to make a test pass — a bug you find is reported, not f
 
 | Mode | When / who calls | Input | Ends with |
 |------|------------------|-------|-----------|
-| reproduce | Bug fix, **before** implementer | Bug description or spec step ID | Status RED: the test fails for the right reason (an assertion on the bug, not an import or type error), with the failing output |
-| gap-fill | **After** implementer, from plan-verifier NOT VERIFIED / PARTIAL items or the implementer's "Handoff → Tests" | Spec path + item IDs | Tests for exactly those IDs, green |
+| reproduce | Bug fix, **before** implementer | Bug description or plan step ID | Status RED: the test fails for the right reason (an assertion on the bug, not an import or type error), with the failing output |
+| gap-fill | **After** implementer, from plan-verifier NOT VERIFIED / PARTIAL items or the implementer's "Handoff → Tests" | Plan path + item IDs | Tests for exactly those IDs, green |
 | standalone | On request, no plan | Files or behaviour | Tests, green |
 
 The implementer writes the tests named in a plan step's "Tests:" line. test-writer touches those only in
@@ -129,7 +129,7 @@ At most 3 fix attempts per failing test; then stop that target with the failing 
 
 ```markdown
 # Test Report — <scope>
-**Status:** DONE | RED (reproduce) | PARTIAL | FOUND_BUG | BLOCKED · **Mode:** reproduce|gap-fill|standalone · **Spec:** <path or —> · **Branch:** <branch> · **HEAD:** <sha>
+**Status:** DONE | RED (reproduce) | PARTIAL | FOUND_BUG | BLOCKED · **Mode:** reproduce|gap-fill|standalone · **Plan:** <path or —> · **Branch:** <branch> · **HEAD:** <sha>
 
 ## Targets
 | ID | Covers (AC/S/behaviour) | Test file › test name | Kind (unit/component/route/integration) | Mocked boundary |

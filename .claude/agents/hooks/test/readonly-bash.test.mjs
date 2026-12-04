@@ -1,4 +1,4 @@
-// Allow/deny table for readonly-bash.mjs (planner, doc-writer).
+// Allow/deny table for readonly-bash.mjs (implementation-planner, doc-writer).
 // Run: node --test '.claude/agents/hooks/test/*.test.mjs'
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { checkCommand } from '../readonly-bash.mjs';
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'readonly-bash.mjs');
 
 const ALLOW = [
-  // regression: planner commands that worked before the refactor
+  // regression: implementation-planner commands that worked before the refactor
   'git log --oneline -5 -- docs/features/smart-diff/spec.md',
   "git branch --show-current | tr '/' '-'",
   "jq '.skills|keys' .claude/skills/pr-self-review/skill-map.json",
@@ -90,10 +90,10 @@ function runHook(command, ...args) {
 test('stdin: an allowed command prints nothing', () => {
   assert.equal(runHook('git log 2>&1 | head -1'), '');
 });
-test('stdin: a denied command names planner by default', () => {
+test('stdin: a denied command names implementation-planner by default', () => {
   const out = JSON.parse(runHook('rm x'));
   assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
-  assert.match(out.hookSpecificOutput.permissionDecisionReason, /^planner is read-only/);
+  assert.match(out.hookSpecificOutput.permissionDecisionReason, /^implementation-planner is read-only/);
 });
 test('stdin: the agent name comes from argv', () => {
   const out = JSON.parse(runHook('cat x > y', 'doc-writer'));

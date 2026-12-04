@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// PreToolUse hook (Bash) for read-only subagents (planner, doc-writer): the agent's frontmatter wires it
-// in as `node readonly-bash.mjs [agent-name]`; the name only changes the deny message (default: planner).
+// PreToolUse hook (Bash) for read-only subagents (implementation-planner, doc-writer): the agent's frontmatter wires it
+// in as `node readonly-bash.mjs [agent-name]`; the name only changes the deny message (default: implementation-planner).
 // Allowlist, not denylist: every segment of the command (split on && || ; | and newlines) must start
 // with a read-only program, and the command must not redirect output, substitute commands, run in the
 // background or edit in place. Fails CLOSED: anything it cannot parse is denied — this is a permission
@@ -212,7 +212,7 @@ export function isMain(metaUrl) {
 }
 
 if (isMain(import.meta.url)) {
-  const agent = process.argv[2] ?? 'planner';
+  const agent = process.argv[2] ?? 'implementation-planner';
   const hint = 'Use Read/Grep/Glob, or a read-only command (git log|show|diff|status|blame, ls, cat, grep, jq, find, sed -n \'N,Mp\').';
   try {
     const input = await readStdinJson();

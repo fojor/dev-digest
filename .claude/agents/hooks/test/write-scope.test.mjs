@@ -1,4 +1,4 @@
-// Allow/deny table for write-scope.mjs (test-writer → tests, doc-writer → docs).
+// Allow/deny table for write-scope.mjs (test-writer → tests, doc-writer → docs, spec-creator → specs).
 // Run: node --test '.claude/agents/hooks/test/*.test.mjs'
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,10 +16,13 @@ const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'write-scope-
 const projectDir = path.join(base, 'repo');
 const scratch = path.join(base, 'scratchpad');
 for (const d of ['client/src/app/skills/_components/SkillCard', 'server/test/helpers', 'server/src/modules/repo-intel',
-  'reviewer-core/test', 'mcp/test/tools', 'mcp/src', 'docs/features/run-cost', 'docs/adr', 'docs/agent-prompts', scratch]) {
+  'reviewer-core/test', 'mcp/test/tools', 'mcp/src', 'docs/features/run-cost', 'docs/features/new-feat', 'docs/features/mine', 'docs/adr', 'docs/agent-prompts', scratch]) {
   fs.mkdirSync(path.isAbsolute(d) ? d : path.join(projectDir, d), { recursive: true });
 }
 after(() => fs.rmSync(base, { recursive: true, force: true }));
+// A legacy spec (no Spec ID line) and a spec-creator spec.
+fs.writeFileSync(path.join(projectDir, 'docs/features/run-cost/spec.md'), '# Run cost — spec & implementation plan\n\nStatus: implemented\n');
+fs.writeFileSync(path.join(projectDir, 'docs/features/mine/spec.md'), '# Spec: Mine\n\nSpec ID: mine\nStatus: draft\n');
 const opts = { projectDir, tempRoots: [base] };
 
 const table = [
@@ -68,6 +71,23 @@ const table = [
   ['docs', 'docs/features/x/tasks.json', false],
   ['docs', 'client/src/vendor/ui/README.md', false],
   ['docs', path.join(scratch, 'x.json'), false],
+  // specs allow
+  ['specs', 'docs/features/new-feat/spec.md', true],
+  ['specs', 'docs/features/mine/spec.md', true],
+  ['specs', 'docs/features/brand-new/spec.md', true],
+  // specs deny
+  ['specs', 'docs/features/run-cost/spec.md', false],
+  ['specs', 'docs/features/new-feat/plan.md', false],
+  ['specs', 'docs/features/new-feat/design/notes.md', false],
+  ['specs', 'docs/features/New Feat/spec.md', false],
+  ['specs', 'docs/features/new_feat/spec.md', false],
+  ['specs', 'docs/features/spec.md', false],
+  ['specs', 'docs/features/a/b/spec.md', false],
+  ['specs', 'docs/features/new-feat/../../ONBOARDING.md', false],
+  ['specs', 'docs/adr/0005-x.md', false],
+  ['specs', 'server/src/app.ts', false],
+  ['specs', '.claude/agents/spec-creator.md', false],
+  ['specs', path.join(scratch, 'spec.md'), false],
 ];
 
 for (const [profile, file, allow] of table) {
@@ -77,6 +97,21 @@ for (const [profile, file, allow] of table) {
     else assert.equal(typeof reason, 'string');
   });
 }
+
+test('specs: a Write needs the Spec ID line in its content', () => {
+  const file = 'docs/features/new-feat/spec.md';
+  assert.equal(checkWritePath(file, 'specs', { ...opts, content: '# Spec: X\n\nSpec ID: new-feat\nStatus: draft\n' }), null);
+  assert.match(checkWritePath(file, 'specs', { ...opts, content: '# Spec: X\n\nStatus: draft\n' }), /no "Spec ID/);
+});
+test('specs: an edit may not delete the Spec ID line', () => {
+  const file = 'docs/features/mine/spec.md';
+  assert.equal(checkWritePath(file, 'specs', { ...opts, edits: [{ old_string: 'Status: draft', new_string: 'Status: approved' }] }), null);
+  assert.equal(checkWritePath(file, 'specs', { ...opts, edits: [{ old_string: 'Spec ID: mine\n', new_string: 'Spec ID: mine\n' }] }), null);
+  assert.match(checkWritePath(file, 'specs', { ...opts, edits: [{ old_string: 'Spec ID: mine\n', new_string: '' }] }), /removes/);
+});
+test('specs: the legacy guard does not apply to other profiles', () => {
+  assert.equal(checkWritePath('docs/features/run-cost/spec.md', 'docs', opts), null);
+});
 
 test('absolute repo paths are accepted like relative ones', () => {
   assert.equal(checkWritePath(path.join(projectDir, 'server/test/a.test.ts'), 'tests', opts), null);
@@ -115,6 +150,29 @@ test('stdin: a doc path is allowed for docs', () => {
 test('stdin: missing file_path is denied', () => {
   const out = execFileSync('node', [HOOK, 'docs'], {
     input: JSON.stringify({ tool_name: 'Write', tool_input: {} }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+  }).toString();
+  assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, 'deny');
+});
+test('stdin: spec-creator cannot overwrite a legacy spec', () => {
+  const out = execFileSync('node', [HOOK, 'specs'], {
+    input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: 'docs/features/run-cost/spec.md', content: 'Spec ID: run-cost\n' } }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+  }).toString();
+  const decision = JSON.parse(out).hookSpecificOutput;
+  assert.equal(decision.permissionDecision, 'deny');
+  assert.match(decision.permissionDecisionReason, /^spec-creator may only write feature specs.*legacy spec/);
+});
+test('stdin: spec-creator may write a new spec with a Spec ID line', () => {
+  const out = execFileSync('node', [HOOK, 'specs'], {
+    input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: 'docs/features/brand-new/spec.md', content: '# Spec: B\n\nSpec ID: brand-new\n' } }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+  }).toString();
+  assert.equal(out, '');
+});
+test('stdin: spec-creator Edit that drops the Spec ID line is denied', () => {
+  const out = execFileSync('node', [HOOK, 'specs'], {
+    input: JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: 'docs/features/mine/spec.md', old_string: 'Spec ID: mine', new_string: 'Spec: mine' } }),
     env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
   }).toString();
   assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, 'deny');

@@ -9,11 +9,11 @@ Node ≥22 · pnpm ≥10 · TypeScript 5.x · Zod 3.25 (not v4) · vitest 2 · P
 - reviewer-core/ — pure review engine (no DB/FS)    → reviewer-core/CLAUDE.md
 - mcp/           — devdigest MCP server (stdio, npm) → mcp/CLAUDE.md
 - e2e/           — deterministic browser flows      → e2e/CLAUDE.md
-- docs/          — cross-cutting docs (onboarding, agent prompts); docs/features/<slug>/spec.md — one spec per feature (planner writes it, doc-writer turns it into the implementation record)
+- docs/          — cross-cutting docs (onboarding, agent prompts); docs/features/<slug>/spec.md — one spec (requirements) per feature, written by spec-creator; docs/features/<slug>/plan.md — its implementation plan (implementation-planner writes it, doc-writer turns it into the implementation record)
 - scripts/       — dev.sh (whole stack), e2e.sh (hermetic e2e)
 - INSIGHTS.md    — cross-package lessons; each package has its own INSIGHTS.md (skill engineering-insights)
 - .claude/       — skills (vendored + our own: engineering-insights, onion-architecture, frontend-ui-architecture, pr-self-review, demo-video), settings.json with the insights hooks and the PR gate hook
-- .claude/agents/ — subagents: researcher (read-only facts), planner (read-only spec → docs/features/<slug>/spec.md), implementer (executes the plan of a `ready` spec), test-writer (test files only: reproduce / gap-fill), plan-verifier and architecture-reviewer (read-only reviews of the result, may run checks), doc-writer (Markdown docs only); hooks in .claude/agents/hooks/ — map and permissions in .claude/agents/README.md
+- .claude/agents/ — subagents: researcher (read-only facts), spec-creator (requirements in EARS → docs/features/<slug>/spec.md only; asks the user about gaps, corner cases and UX), implementation-planner (read-only: checks the spec's requirements, asks, recommends, asks multi- vs single-agent → docs/features/<slug>/plan.md; never touches the spec), implementer (executes a `ready` plan, whole or one work stream), test-writer (test files only: reproduce / gap-fill), plan-verifier and architecture-reviewer (read-only reviews of the result, may run checks), doc-writer (Markdown docs only); hooks in .claude/agents/hooks/ — map and permissions in .claude/agents/README.md
 
 Working in a subproject → read its CLAUDE.md first (auto-loading is unreliable in the VS Code extension).
 
