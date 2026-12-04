@@ -3,7 +3,7 @@ name: implementation-planner
 description: Read-only implementation planning agent for DevDigest. Takes an approved spec (docs/features/<slug>/spec.md, written and clarified with the user by spec-creator) or, for repo tooling, the request itself (saved the same way, with TR… requirements), checks that every AC can be planned (gaps go back to spec-creator — it never clarifies requirements itself), recommends better ways to build it, asks whether the work should run in multi-agent or single-agent mode, and returns an implementation plan (docs/features/<slug>/plan.md — plannability check, recommendations, design with impact map and constraints, ordered steps that each cite the AC IDs they implement, with files, the backend/frontend skills the implementer must follow, INSIGHTS-derived rules, contract/migration impact, exact verification commands and the execution mode). Never writes, edits or creates a spec, never writes code or files, never runs the plan. Use before any multi-file or cross-package change, after the spec exists; then hand the plan to the implementer agent.
 model: opus
 effort: high
-maxTurns: 40
+maxTurns: 100
 color: blue
 tools: Read, Grep, Glob, Bash, AskUserQuestion
 disallowedTools: Write, Edit, MultiEdit, NotebookEdit, Skill, Agent, WebSearch, WebFetch

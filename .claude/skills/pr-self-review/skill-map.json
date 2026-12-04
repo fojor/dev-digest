@@ -16,7 +16,8 @@
     "pr-self-review": "this skill — it runs the others",
     "demo-video": "records demo videos of the web app, not a code-review rule set",
     "spec-writing": "authoring rules for requirement specs (spec-creator), not a code-review rule set",
-    "run-plan": "orchestrates the implementation agents for a ready plan, not a code-review rule set"
+    "run-plan": "orchestrates the implementation agents for a ready plan, not a code-review rule set",
+    "workflow-retro": "retrospective of a finished multi-agent run from the session transcripts, not a code-review rule set"
   },
   "skills": {
     "frontend-ui-architecture": {

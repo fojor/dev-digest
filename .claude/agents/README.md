@@ -26,7 +26,9 @@ or by the user.
 implementer (single / multi-agent) → join-point checks → architecture-reviewer with fix iterations (≤ 3
 rounds; fixes by a new implementer in `Mode: fix`) → plan-verifier once at the end → doc-writer with
 `--docs`; it keeps a run log in `docs/features/<slug>/run.md`. spec-creator and implementation-planner are run
-by hand before it; test-writer is on hold. The diagram below is the full set, including the agents it skips.
+by hand before it; test-writer is on hold. After the run, **`/workflow-retro <slug>`**
+([skill](../skills/workflow-retro/SKILL.md)) measures what the agents spent and where they struggled, from the
+session transcripts, and writes `docs/features/<slug>/retro.md` with recommendations for the agents. The diagram below is the full set, including the agents it skips.
 
 ```
 task ──► spec-creator ──► docs/features/<slug>/spec.md (requirements)
@@ -111,7 +113,7 @@ implementer never writes tests outside its plan.
 | WebSearch / WebFetch | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | AskUserQuestion | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | Agent (spawn) | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| `maxTurns` | — | 60 | 40 | 80 | 60 | 40 | 50 | 40 |
+| `maxTurns` | — | 60 | 100 | 80 | 60 | 40 | 50 | 40 |
 | Built-in browser | ✗ | look only: `localhost` / `127.0.0.1` / `[::1]`, `navigate` + `read_page` / `get_page_text` / `find` / console + `computer` screenshot·zoom·scroll·hover·wait — **hook** `browser-readonly.mjs`; no clicks, typing, JS or `preview_start` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | devdigest MCP | ✗ | read only: `list_agents`, `get_findings`, `get_conventions`, `get_blast_radius`; `run_agent_on_pr` disallowed (paid run) | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 

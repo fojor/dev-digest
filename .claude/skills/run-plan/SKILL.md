@@ -144,6 +144,7 @@ and add test evidence to the spec's ACs".
 - Test gaps (implementers' "Handoff → Tests" + plan-verifier's test-writer items) — test-writer is on hold.
 - Not verified — commands for the user.
 - Insight candidates collected from the reports → offer to record them (skill engineering-insights).
+- Offer `/workflow-retro <slug>` — tokens, order and struggles of this run, with recommendations for the agents.
 - Next steps for the user: review the diff, commit, `/pr-self-review`, PR. Nothing was committed.
 
 ## Run log — `docs/features/<slug>/run.md`
