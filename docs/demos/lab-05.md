@@ -25,7 +25,7 @@ tokens, origin, skipped, prompt block (AC29–AC36, V4).
 
 ## Video 1 — Project Context: the repo's own rules, in one place
 
-**Status:** ⏳ not recorded
+**Status:** ✅ recorded 2026-12-04 · [01-project-context-page.mp4](../../demo/lab-05/01-project-context-page.mp4) · 90 s
 
 **Preconditions:** `fojor/crm` cloned and selected; its context roots are the default `**/*.md`
 (6 documents: `PROJECT_SPEC.md`, `README.md`, 4 under `docs/`); no `docs/specs/` folder yet; a
@@ -68,7 +68,7 @@ committed; delete them by hand afterwards if you want the clone clean).
 
 ## Video 2 — A skill brings its own project docs
 
-**Status:** ⏳ not recorded
+**Status:** ✅ recorded 2026-12-04 · [02-skill-context.mp4](../../demo/lab-05/02-skill-context.mp4) · 38 s
 
 **Preconditions:** skill `boundary-cases` exists, is enabled, has no project docs for `fojor/crm`;
 it is linked and enabled on **Test Quality Reviewer**; repo `fojor/crm` selected.
@@ -86,7 +86,7 @@ it is linked and enabled on **Test Quality Reviewer**; repo `fojor/crm` selected
 
 ## Video 3 — Agent Context tab: what the reviewer knows, and what it costs
 
-**Status:** ⏳ not recorded
+**Status:** ✅ recorded 2026-12-04 · [03-agent-context.mp4](../../demo/lab-05/03-agent-context.mp4) · 72 s
 
 **Preconditions:** Video 2 done (`boundary-cases` carries `docs/deployment-coolify.md`);
 Video 1 done (`docs/specs/review-rules.md` exists, uncommitted); agent **Test Quality
@@ -115,7 +115,7 @@ for `fojor/crm` (left attached for Video 4).
    Clear the filter.
    Caption: Фільтр швидко знаходить документ, а поки він увімкнений, порядок не змінюється
 8. Click **Preview** on `docs/staging-and-automation-plan.md`; hold on the rendered Markdown;
-   press **Escape**.
+   close it with **×**.
    Caption: Перевірте вміст документа, не виходячи з агента
 9. Hold on the hint "Injected as an untrusted block (## Project context) into every run. Order
    matters — earlier docs appear earlier."
@@ -123,7 +123,7 @@ for `fojor/crm` (left attached for Video 4).
 
 ## Video 4 — The run trace: which docs the review actually read
 
-**Status:** ⏳ not recorded
+**Status:** ✅ recorded 2026-12-04 · [04-run-trace.mp4](../../demo/lab-05/04-run-trace.mp4) · 53 s
 
 **Preconditions:** Video 3 done; PR **#2 "Autopilot setup, Sentry, and landing updates
 (Checkbox, pricing)"** in `fojor/crm`; a model provider key is set in Settings; the PR head
@@ -131,20 +131,22 @@ for `fojor/crm` (left attached for Video 4).
 **Changes data:** adds one review run of **Test Quality Reviewer** on PR #2 (one LLM call,
 ~240k input tokens, ≈ $0.03).
 
-1. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/pulls/2`.
+1. *(off camera, before recording)* On `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/pulls/2` click
+   **Run Review** → **Test Quality Reviewer** **(changes data)** and wait until the run finishes
+   (up to 3 min). The run made on 2026-12-04 17:39 (255,874 tok, $0.023) is the one filmed.
+2. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/pulls/2`.
    Caption: Справжній PR — подивимось, що рев'юер читає, перш ніж його оцінити
-2. Click **Run Review** → **Test Quality Reviewer** **(changes data)**.
-   Caption: Один запуск рев'ю — без додаткових викликів моделі для документів
-3. *(off camera)* Wait until the run finishes (up to 3 min).
-4. Click **Agent runs**, then **Open run trace & logs** on the new run. Hold on
+3. Click **Agent runs**; point at the newest **Test Quality Reviewer** run.
+   Caption: Рев'ю Test Quality Reviewer — один виклик моделі, без додаткових викликів для документів
+4. Click **Open run trace & logs** on that run. Hold on
    **Configuration** → **Specs read**: the read paths in prompt order, each with its tokens and
    its origin ("agent" or "via boundary-cases"), and the total.
    Caption: Specs read — кожен документ у промпті, його вартість і звідки він узявся
 5. Hold on **Skipped**: `docs/specs/review-rules.md` — "not found at PR head".
    Caption: Незакомічене правило пропущено не мовчки — трейс пояснює чому
-6. Scroll to **Prompt assembly**, the block "Project context — attached specs (untrusted)" with
-   its token count. Click **Open fullscreen** and hold on the delimited document text.
+6. Expand **Prompt assembly**, then the block "Project context — attached specs (untrusted)" with
+   its token count; hold on the delimited document text.
    Caption: Точний текст, який отримала модель, кожен документ відмежований як недовірені дані
-7. Close the fullscreen view and the trace. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/context`
+7. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/context`
    and click `PROJECT_SPEC.md`: "Used by 1 agent · 0 skills".
    Caption: На Project Context кожен документ показує, які агенти й скіли його використовують
