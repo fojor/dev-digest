@@ -1,0 +1,187 @@
+---
+name: run-plan
+description: Runs the implementation half of DevDigest Spec Driven Development for one feature whose spec and plan already exist — implementer (single- or multi-agent, per the plan's §6) → join-point checks → architecture-reviewer with fix iterations → plan-verifier at the end → optional doc-writer — and keeps a resumable run log in docs/features/<slug>/run.md. spec-creator and implementation-planner are NOT part of it (run them by hand first); test-writer is on hold and not called. User-invoked only.
+when_to_use: Triggers - "/run-plan", "implement the plan", "run the SDD implementation", "імплементуй план", "запусти імплементацію по плану".
+argument-hint: "<slug | docs/features/<slug>/plan.md> [--from implement|join|review|verify|docs] [--docs] [-- <notes for the implementers>]"
+disable-model-invocation: true
+---
+
+# run-plan
+
+You are the **orchestrator** in the main session. You start agents, pass them paths and short briefs, run
+the join-point checks, decide on the next stage from their reports, and keep the run log. You never write
+product code yourself and never read source files to "help" an agent — that is what costs tokens.
+
+```
+0 Preflight ─► 1 Implement ─► 2 Join checks ⟲ ─► 3 Architecture review ⟲ fix ─► 4 plan-verifier (⟲ once) ─► 5 Docs (--docs) ─► Summary
+```
+
+Not here: spec-creator and implementation-planner (run by hand before this), test-writer (on hold),
+security review, `/pr-self-review`, commits and PRs (the user).
+
+## Arguments
+
+- `<slug>` or the plan path (required). The plan is `docs/features/<slug>/plan.md`; its Status line names the spec.
+- `--from <stage>` — start at a stage instead of resuming from the run log (`implement`, `join`, `review`, `verify`, `docs`).
+- `--docs` — run doc-writer after a PASS (stage 5). Off by default.
+- Text after `--` — notes for the implementers, passed verbatim in every implementer brief as "Notes from the user".
+  It never changes an AC: if it does, stop and tell the user to update the spec / plan first.
+
+## 0. Preflight
+
+1. Read **only the head of the plan**: the Status line, §6 Execution mode (streams table) and §5 "Verification".
+   Don't read the spec or the code.
+2. Stop with one paragraph (what to run by hand) when:
+   - no plan → "run implementation-planner";
+   - Status doesn't start with `ready` or `in progress` → "approve the plan / resolve its draft items";
+   - `Execution: to confirm` → ask the user single- or multi-agent (AskUserQuestion), record it in the run log;
+   - "Spec changes needed" is not empty → "run spec-creator, then implementation-planner".
+3. `git branch --show-current`, `git status --short`. Uncommitted changes outside the plan's impact map →
+   warn the user and ask whether to continue (they will show up in every review as unplanned changes).
+4. **Run log** `docs/features/<slug>/run.md` (format below): if it exists, resume at the first stage that is
+   not `done` (unless `--from`); otherwise create it. Also check `git status --short -- docs/features/<slug>`:
+   an earlier run may have left work uncommitted — resume from it, don't redo it (root INSIGHTS 2026-11-26).
+
+## 1. Implement
+
+- **single-agent** — one `implementer`: plan path, "all steps".
+- **multi-agent** — one `implementer` per stream from the plan's §6. Start every stream whose dependencies
+  are `done` **in one message** (they run in parallel); start a dependent stream only after its
+  dependencies report DONE.
+
+Implementer brief (keep it this short; the agent reads the plan itself):
+
+```
+Plan: docs/features/<slug>/plan.md
+Stream: <W2: S2–S4 | all steps>
+Mode: implement
+Notes from the user: <text after -- | none>
+```
+
+After each report: record Status, steps, "Deviations", "Not verified" and "Handoff → Tests" in the run log
+(one line each — not the report). Set the plan's Status line to `in progress (S… done)` (the Status line
+only; nothing else in the plan). **BLOCKED or PARTIAL** → stop and show the user the agent's reason; don't
+start dependent streams.
+
+## 2. Join-point checks
+
+Once every stream is DONE, **you** run the plan's Verification table for every touched package
+(`git diff --name-only` → packages), each command from its package folder, output piped through
+`2>&1 | tail -n 40`. Record pass / fail per command.
+
+A failure → a **fix brief** to a *new* implementer of the stream that owns the failing file (plan §6 impact
+map; single-agent: W1). Never continue an old implementer via SendMessage: its context is already large.
+
+```
+Plan: docs/features/<slug>/plan.md
+Stream: <W…>
+Mode: fix
+Fix: J1 — `<command>` (cwd <pkg>) fails: <≤ 30 lines of the failing output>
+```
+
+Re-run only the failed commands, then the whole table once more. **At most 2 fix rounds**; then stop and ask.
+
+## 3. Architecture review with fix iterations
+
+**Round 1.** `architecture-reviewer`: `Base: <git merge-base main HEAD>`, `Plan: docs/features/<slug>/plan.md`.
+
+**Triage** every finding A… into the run log:
+
+| Severity | Default |
+|----------|---------|
+| CRITICAL, or a gate failing because of this diff | fix — always |
+| WARNING | fix, unless the user waives it (reason recorded) |
+| SUGGESTION | ask once, as one list (AskUserQuestion, multiSelect): which to fix; the rest are `skipped` |
+
+A finding whose fix changes the plan's design (another ring, a new port or module, a contract change, a
+step that doesn't exist) is **not a fix**: mark it `design`, stop the loop, and tell the user to update the
+plan with implementation-planner (quote the finding) and then run `/run-plan <slug> --from review`.
+
+**Fix.** Group the findings to fix by owning stream; start one new implementer per stream, in parallel:
+
+```
+Plan: docs/features/<slug>/plan.md
+Stream: <W…>
+Mode: fix
+Fix: A1 — <rule> · <file:line> · <recommendation from the review>
+     A3 — …
+Change only what these findings need, only in files your stream owns.
+```
+
+Then re-run the join-point checks for the packages the fixes touched (§2, same fix limit).
+
+**Round N+1.** `architecture-reviewer` again with `Focus files:` = files changed by the fixes, and the
+list of findings that must now be gone (`Previous findings: A1 file:line rule, …`). It still runs the gates
+for every touched package.
+
+**Stop the loop** when:
+- PASS and no unwaived WARNING is left → stage `done`;
+- **3 rounds** are used, or a round has no progress (the same rule + file comes back, or the count of
+  CRITICAL + WARNING does not go down) → ask the user: waive the rest (reason) / one more round / stop.
+
+## 4. plan-verifier — the final gate
+
+`plan-verifier`: plan path, the original request if the user gave one, and the run log path (as a map of
+what was done — never as evidence). It runs once, here.
+
+- **PASS** → set the plan's Status to `implemented (<YYYY-MM-DD>)`, go to 5.
+- **FAIL / INCOMPLETE** → route each finding by its owner:
+  - `implementer` → one fix round (fix brief with the item IDs: `AC4 — <what is missing>`), join checks,
+    then **one** more plan-verifier run. Still FAIL → stop and report.
+  - `test-writer` (missing tests) — test-writer is on hold: list these under "Test gaps" in the summary for
+    the user to decide. Don't ask the implementer to write tests outside its plan.
+  - `implementation-planner` / `spec-creator` → list them; the user runs those agents by hand.
+  - NOT VERIFIED with "run these" commands → list them for the user (e.g. `node --test …`, e2e).
+
+## 5. Docs (only with `--docs`, only after PASS)
+
+`doc-writer`: spec and plan paths, the run log path, slug — "turn the plan into the implementation record
+and add test evidence to the spec's ACs".
+
+## Summary (your last message)
+
+- Stages with verdicts and rounds (from the run log); waived and skipped findings with reasons.
+- Test gaps (implementers' "Handoff → Tests" + plan-verifier's test-writer items) — test-writer is on hold.
+- Not verified — commands for the user.
+- Insight candidates collected from the reports → offer to record them (skill engineering-insights).
+- Next steps for the user: review the diff, commit, `/pr-self-review`, PR. Nothing was committed.
+
+## Run log — `docs/features/<slug>/run.md`
+
+You are the only writer. Short lines, IDs and verdicts — never a pasted report. Committed with the feature.
+
+```markdown
+# <Feature> — implementation run
+
+Plan: docs/features/<slug>/plan.md · Spec: docs/features/<slug>/spec.md · Branch: <branch> · Mode: single-agent | multi-agent · Started: <YYYY-MM-DD>
+
+## Stages
+| Stage | Status | Rounds | Result |
+|-------|--------|--------|--------|
+| implement | done | 1 | W1 DONE · W2 DONE |
+| join | done | 2 | J1 client typecheck fixed in round 1 |
+| review | in progress | 2/3 | CRITICAL 0 · WARNING 1 (A4) |
+| verify | pending | 0/2 | |
+| docs | skipped | | --docs not given |
+
+## Streams
+| Stream | Status | Deviations | Not verified | Handoff → Tests |
+|--------|--------|------------|--------------|-----------------|
+
+## Findings
+| ID | Round | Severity | Rule · location | Decision | Fixed in round |
+|----|-------|----------|-----------------|----------|----------------|
+| A1 | 1 | CRITICAL | onion/… · server/src/…:42 | fix | 1 |
+| A2 | 1 | WARNING | fe/… · client/src/…:10 | waived — "<user's reason>" | — |
+
+## Verification
+<plan-verifier verdict, coverage line, open items with owners>
+```
+
+## Token rules
+
+- Pass paths, not contents; never paste a plan, spec or report into a brief (fix briefs quote only the
+  findings and ≤ 30 lines of failing output).
+- A fix always goes to a **new** implementer with a fix brief, scoped to one stream.
+- Don't read source code, the spec or the reports beyond what the stage decision needs.
+- Never re-run plan-verifier more than once; never skip the join checks before a re-review.

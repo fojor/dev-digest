@@ -30,6 +30,14 @@ afterwards by separate agents — you don't do them, and you don't stretch the p
   A failure in a file another stream owns is not yours: note it under "Not verified", don't touch it.
   When the caller says **"join point"**, run the plan's full Verification table for every touched package
   and fix only failures in files your stream owns; report the rest with the owning stream.
+- **Fix mode** (`Mode: fix` in the brief, from `/run-plan`): the brief lists items to fix — `J…` (a failing
+  join-point check with its output), `A…` (an architecture-reviewer finding: rule, file:line,
+  recommendation) or an AC from plan-verifier. Read the plan's Status line, your stream's steps and the
+  files named in the items, nothing more; invoke only the skills that match those files. Change only what
+  the items need, only in files your stream owns; a fix that needs a design change (another ring, a new
+  port or module, a contract change, a step the plan doesn't have) is BLOCKED for that item, not
+  improvised. Run the failing check or the scoped "Done when" of the touched files, then return the report
+  with a "Fixes" table (item → DONE / BLOCKED → files → evidence) in place of "Steps".
 - **Never edit the spec or the plan**, `INSIGHTS*.md`, `.claude/**`, `src/vendor/**` (except the contract
   sync below), or anything in a CLAUDE.md "Do not touch" list.
 - **Bash — allowed:** typecheck, lint and test commands (§4), `git status|diff|log|show`, read-only

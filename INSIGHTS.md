@@ -15,6 +15,7 @@ Selection rules, review and promotion to CLAUDE.md — skill `engineering-insigh
 ## What Doesn't Work
 
 - 2026-11-25 · skills on/off control experiment · telling the agent's base prompt 'without skills, do not invent criteria' did NOT stop deepseek-v4-flash from flagging an obvious gap (4 untested guard branches next to a single happy-path test were flagged with and without skills; only the boundary cases needed the skill) → when a seeded PR must show 'missed without skills, caught with skills', make the gap non-obvious (partial coverage, an equality boundary) and confirm it over several runs before relying on it, because a model's default review already catches glaring gaps whatever the prompt says · PR #501 runs 35085ac1 vs 808e7f35, server/src/db/seed-experiment.ts
+- 2026-12-04 · cutting implementer subagent cost by trimming test output · in 4 past implementer runs the test/typecheck/eslint output totalled only 10–26 KB, while cumulative input was 6–16M tokens because the context grew 20K → 207–238K over 62–111 turns and ~19K tokens of skills (all 9 invoked up front) were replayed every turn → cut turns × context instead: one implementer per package/stream, fresh agents for fixes (never SendMessage a finished implementer), mandatory skills only, because green suites here run in 2–5 s with <10 KB output and are not the cost · subagent transcripts 29828e32, ad8e0a5b, c6002e00 (agent-*.jsonl usage), .claude/skills/sdd-impl/SKILL.md token rules
 
 ## Codebase Patterns
 

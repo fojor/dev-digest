@@ -12,8 +12,8 @@ it may do and what goes in and out. The rules themselves live in the agent files
 | [spec-creator](spec-creator.md) | Writes the requirements spec (WHAT, in EARS, with workflow diagrams it draws itself; no API or contracts — those are the planner's): analyses the request, code, docs, user-provided design examples, the local UI and live DevDigest state (devdigest MCP, read-only) for gaps, corner cases, participating parts and UX, asks the user about each, gets approval; applies a plan's "Spec changes needed" | `docs/features/<slug>/spec.md` only (hook); never a legacy spec | `opus`, effort `high` | A feature request (+ slug, paths to materials) | `spec.md` (Status draft / approved) + Spec Report |
 | [implementation-planner](implementation-planner.md) | Plans from an `approved` spec: checks every AC is plannable (gaps go back to spec-creator — it never clarifies requirements with the user), recommends better ways to build it, asks multi- vs single-agent execution, and writes an implementation plan whose every step cites the AC IDs it implements. Never writes or changes the spec | No | `opus`, effort `high` | Spec path (product feature) or the request (repo tooling, requirements TR…) | Implementation plan (markdown) → saved by the caller to `docs/features/<slug>/plan.md` |
 | [implementer](implementer.md) | Executes a `ready` implementation plan — all steps, or one work stream in multi-agent mode — in backend and frontend, runs the package checks, self-checks its diff | Code + the plan's tests | `sonnet` | Path to `docs/features/<slug>/plan.md` (+ stream / steps in multi-agent mode) | Uncommitted changes in the working tree + Implementation Report |
-| [test-writer](test-writer.md) | Writes tests that can fail: reproduce a bug before the fix, fill test gaps after the implementer, or cover existing code on request | Test files only (hook) | `sonnet` | Bug / plan path + item IDs / files | Test files + Test Report |
-| [architecture-reviewer](architecture-reviewer.md) | Runs the architecture gates, then reviews the diff for layering rules no tool enforces | No | `opus`, effort `high` | Base ref, optional plan path | Architecture Review (verdict, gates, A… findings) |
+| [test-writer](test-writer.md) | **On hold** (not called by `/run-plan`, to save tokens). Writes tests that can fail: reproduce a bug before the fix, fill test gaps after the implementer, or cover existing code on request | Test files only (hook) | `sonnet` | Bug / plan path + item IDs / files | Test files + Test Report |
+| [architecture-reviewer](architecture-reviewer.md) | Runs the architecture gates, then reviews the diff for layering rules no tool enforces | No | `sonnet`, effort `high` | Base ref, optional plan path (+ focus files, previous findings on a re-review) | Architecture Review (verdict, gates, A… findings) |
 | [plan-verifier](plan-verifier.md) | Checks the finished change against every spec AC, every plan item (C, S) and requirement, with evidence and re-run checks | No | `opus`, effort `high` | Plan path, optional request / Implementation Report | Plan Verification Report (traceability matrix, verdict) |
 | [doc-writer](doc-writer.md) | Turns the spec, plan, reports and code into docs in the right `docs/` section (incl. the plan's implementation record), with Mermaid diagrams | Markdown docs only (hook) | `sonnet` | Spec / plan path + reports, slug, files or materials | Docs changes + Doc Report |
 
@@ -21,6 +21,12 @@ Security review and `/pr-self-review` are not part of this set; they run after i
 or by the user.
 
 ## Flow
+
+**`/run-plan <slug>`** ([skill](../skills/run-plan/SKILL.md)) runs the part after the plan is `ready`:
+implementer (single / multi-agent) → join-point checks → architecture-reviewer with fix iterations (≤ 3
+rounds; fixes by a new implementer in `Mode: fix`) → plan-verifier once at the end → doc-writer with
+`--docs`; it keeps a run log in `docs/features/<slug>/run.md`. spec-creator and implementation-planner are run
+by hand before it; test-writer is on hold. The diagram below is the full set, including the agents it skips.
 
 ```
 task ──► spec-creator ──► docs/features/<slug>/spec.md (requirements)
@@ -190,7 +196,7 @@ targets T…, doc changes D….
 | [Vitest — Timers](https://vitest.dev/guide/mocking/timers) | Fake timers + `vi.waitFor` / `expect.poll`, no fixed sleeps | test-writer §4 |
 | [dependency-cruiser rules](https://raw.githubusercontent.com/sverweij/dependency-cruiser/main/doc/rules-reference.md), [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) | Rules as named from/to pairs with severity; cite the rule name | architecture-reviewer rule IDs, finding "Edge" |
 | [ArchUnit user guide](https://www.archunit.org/userguide/html/000_Index.html) | Onion rules incl. adapter isolation; pre-existing violations as a frozen baseline | architecture-reviewer "Baseline" |
-| [LLM-as-a-judge, arXiv 2306.05685](https://arxiv.org/abs/2306.05685) | Self-enhancement bias → a different, stronger judge model | plan-verifier on `opus` vs implementer on `sonnet` |
+| [LLM-as-a-judge, arXiv 2306.05685](https://arxiv.org/abs/2306.05685) | Self-enhancement bias → a different, stronger judge model | plan-verifier on `opus` vs implementer on `sonnet` (architecture-reviewer moved to `sonnet` for cost: it leans on tool gates and a ≥ 0.8 confidence filter) |
 | [VV&T — verification matrix](https://oreilly.com/library/view/verification-validation-and/9781118029312/c04-sec1-0002.xhtml) | Traceability matrix; methods inspection / analysis / demonstration / test | plan-verifier §4 |
 | [Spec Kit /analyze](https://github.com/github/spec-kit/blob/main/templates/commands/analyze.md), [/checklist](https://github.com/github/spec-kit/blob/main/templates/commands/checklist.md) | Coverage in both directions, severity, coverage %; ambiguous item → "not verifiable as written" | plan-verifier §5–§6 |
 | [Diátaxis compass](https://diataxis.fr/compass/) | Classify action/cognition × acquisition/application; one type per page | doc-writer §2 |
