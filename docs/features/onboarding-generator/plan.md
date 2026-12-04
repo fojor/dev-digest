@@ -1,6 +1,6 @@
 # Onboarding Generator — implementation plan
 
-Status: ready · Execution: multi-agent (user, 2026-12-04) · Spec: docs/features/onboarding-generator/spec.md (Spec ID onboarding-generator, approved, last change: untracked, not yet committed) · Size: L (new server module with 4 rings + 2-table migration + repo-intel hook + git adapter method, new client page with 8 components; ~60 files) · Packages: server, client · Branch: lab-05 (current branch; do not create a new one) · Base commit: f4d3640 · Date: 2026-12-04
+Status: implemented (2026-12-04; verify INCOMPLETE, no NOT MET — see run.md) · Execution: multi-agent (user, 2026-12-04) · Spec: docs/features/onboarding-generator/spec.md (Spec ID onboarding-generator, approved, last change: untracked, not yet committed) · Size: L (new server module with 4 rings + 2-table migration + repo-intel hook + git adapter method, new client page with 8 components; ~60 files) · Packages: server, client · Branch: lab-05 (current branch; do not create a new one) · Base commit: f4d3640 · Date: 2026-12-04
 
 ## 1. Plannability check
 | ID | Requirement (short quote) | Verdict | Evidence / note |

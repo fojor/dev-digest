@@ -298,6 +298,21 @@ export class SimpleGitClient implements GitClient {
     return g.raw(['show', '--end-of-options', spec]);
   }
 
+  async listFilesAt(repo: RepoRef, sha: string): Promise<string[]> {
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw gitFileError('invalid_argument', 'Invalid commit sha');
+    let out: string;
+    try {
+      out = await this.git(repo).raw(['ls-tree', '-r', '-z', '--name-only', '--full-tree', '--end-of-options', sha]);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (/bad object|not a valid object|unable to read|could not get object|not a tree object/i.test(msg)) {
+        throw gitFileError('missing_object', 'Commit missing in clone');
+      }
+      throw e;
+    }
+    return out.split('\0').filter((p) => p.length > 0);
+  }
+
   async entryKindsAt(
     repo: RepoRef,
     sha: string,

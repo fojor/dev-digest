@@ -40,7 +40,7 @@ import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { RepoIntelRepository } from '../modules/repo-intel/repository.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
-import { FEATURE_MODELS, type FeatureModelChoice, type FeatureModelId } from '@devdigest/shared';
+import { FEATURE_MODELS, type FeatureModelChoice, type FeatureModelId, type Provider } from '@devdigest/shared';
 import { DrizzleSettingsRepository } from '../modules/settings/infrastructure/settings.repository.js';
 import { createHash } from 'node:crypto';
 import { SafeFetcher } from '../adapters/safe-fetch/index.js';
@@ -55,7 +55,9 @@ import {
 } from '../modules/project-context/infrastructure/project-context.repository.js';
 import { FsWorkingTreeDocs } from '../modules/project-context/infrastructure/working-tree.js';
 import { GitCommitDocs } from '../modules/project-context/infrastructure/commit-docs.js';
-import { featureModelDefaults } from '../modules/settings/domain/policies.js';
+import { SECRET_KEY_BY_PROVIDER, featureModelDefaults } from '../modules/settings/domain/policies.js';
+import { InProcessIndexEvents } from './index-events.js';
+import type { IndexEvents } from '../modules/_shared/domain/index-events.js';
 import { resolveFeatureModel } from '../modules/settings/application/feature-models.js';
 
 /**
@@ -127,6 +129,7 @@ export class Container {
   private _depgraph?: DepGraph;
   private _tokenizer?: Tokenizer;
   private _priceBook?: PriceBook;
+  private _indexEvents?: IndexEvents;
   private _intentService?: IntentService;
   private _projectContextService?: ProjectContextService;
 
@@ -292,6 +295,7 @@ export class Container {
       },
       jobs: this.jobs,
       enabled: this.config.repoIntelEnabled,
+      indexEvents: this.indexEvents,
     });
     return this._repoIntelService;
   }
@@ -348,6 +352,20 @@ export class Container {
       workspaceId,
       id,
     );
+  }
+
+  /** In-process index events (repo-intel emits, onboarding listens). */
+  get indexEvents(): IndexEvents {
+    this._indexEvents ??= new InProcessIndexEvents((event, err) =>
+      this.logger.warn({ event, ...errFields(err) }, 'index-events: unawaited failure'),
+    );
+    return this._indexEvents;
+  }
+
+  /** Whether an LLM key for `provider` is available (injected provider or stored secret). */
+  async hasLlmKey(provider: Provider): Promise<boolean> {
+    if (this.overrides.llm?.[provider]) return true;
+    return !!(await this.secrets.get(SECRET_KEY_BY_PROVIDER[provider]));
   }
 
   /** Resolve an LLM provider by id; constructs from the secret key, cached. */

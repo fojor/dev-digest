@@ -134,6 +134,13 @@
       "when": 1796393303235,
       "tag": "0018_lucky_blackheart",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796419260652,
+      "tag": "0019_flashy_darkhawk",
+      "breakpoints": true
     }
   ]
 }

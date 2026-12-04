@@ -71,4 +71,8 @@ export const DOMAIN_STATUS: Readonly<Record<string, number>> = {
   context_doc_too_large: 413,
   context_repo_not_ready: 409,
   context_doc_not_found: 404,
+  onboarding_repo_not_ready: 409,
+  onboarding_nothing_to_tour: 409,
+  onboarding_no_api_key: 409,
+  onboarding_in_progress: 409,
 };

@@ -125,7 +125,24 @@ export const onboarding = pgTable('onboarding', {
     .primaryKey()
     .references(() => repos.id, { onDelete: 'cascade' }),
   json: jsonb('json').notNull(),
+  /** The indexed commit the tour was generated from (facts, path and command checks all use it). */
+  commitSha: text('commit_sha').notNull(),
+  /** `IndexState.filesIndexed` when the generation started. */
+  filesIndexed: integer('files_indexed').notNull(),
+  indexPartial: boolean('index_partial').notNull().default(false),
   generatedAt: timestamp('generated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** One row per repo: the latest onboarding generation attempt (the claim that serialises runs). */
+export const onboardingGenerations = pgTable('onboarding_generations', {
+  repoId: uuid('repo_id')
+    .primaryKey()
+    .references(() => repos.id, { onDelete: 'cascade' }),
+  status: text('status', { enum: ['running', 'failed', 'succeeded'] }).notNull(),
+  trigger: text('trigger', { enum: ['auto', 'manual'] }).notNull(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  failureReason: text('failure_reason'),
 });
 
 // ============================================================ Project context

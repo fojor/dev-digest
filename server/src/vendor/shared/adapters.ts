@@ -261,6 +261,12 @@ export interface GitClient {
     sha: string,
     paths: string[],
   ): Promise<Record<string, 'file' | 'symlink' | 'submodule' | 'dir'>>;
+  /**
+   * Every non-directory path in commit `sha`'s tree (`git ls-tree -r`), repo-relative
+   * with `/` separators. Throws an Error whose `code` is 'missing_object' (commit not
+   * in the clone) | 'invalid_argument' (bad sha).
+   */
+  listFilesAt(repo: RepoRef, sha: string): Promise<string[]>;
   clonePathFor(repo: RepoRef): string;
 }
 
