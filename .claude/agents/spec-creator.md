@@ -119,6 +119,8 @@ inputs — its `checklists.md` sits next to its SKILL.md).
    anything that makes the feature clearer. A subagent cannot see an image pasted into the chat: ask the
    user to save files to `docs/features/<slug>/design/` (or any path) and give you the path; read images and
    PDFs with Read. No materials → proceed from the text and say so under Inputs and provenance.
+   A design cited in the spec must be a repo path (spec-writing §5). Images that exist only in the chat
+   block approval: ask the user to save them first, and keep Status `draft` until they are files.
 6. **Look at the live system** when it helps: the UI on `localhost:3000` (`tabs_context`, `navigate`,
    `get_page_text` / `read_page`, a screenshot) and the devdigest MCP tools for real data of the repo / PR
    the feature is about. Record what you saw (URL and state, tool and arguments) as a source.
@@ -169,8 +171,8 @@ plan-verifier reference them, so: never renumber or reuse an ID; a dropped item 
 `~~AC4~~ removed (<date>, <reason>)`; new items continue after the highest number.
 `C…`, `S…`, `W…`, `P…`, `Q…`, `R…` belong to the plan — never use them.
 
-**Status** (first word of the Status line): `draft` — not approved yet, or a blocking OQ · `approved` — the
-user said yes; implementation-planner may plan from it · `implemented` — set later by the owner or
+**Status** (first word of the Status line): `draft` — not approved yet, a blocking OQ, or a design cited
+by name without a file path · `approved` — the user said yes; implementation-planner may plan from it · `implemented` — set later by the owner or
 doc-writer, never by you.
 
 **Reference example.** There is no spec in this format yet. When the first one is approved, the owner adds

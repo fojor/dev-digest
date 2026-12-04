@@ -128,7 +128,7 @@ describe('reviewPullRequest (engine)', () => {
     const seen: (string | undefined)[] = [];
     const recorder: LLMProvider = {
       id: 'openrouter',
-      async completeStructured<T>(req): Promise<StructuredResult<T>> {
+      async completeStructured<T>(req: Parameters<LLMProvider['completeStructured']>[0]): Promise<StructuredResult<T>> {
         seen.push(req.sessionId);
         return {
           data: fixture as unknown as T,

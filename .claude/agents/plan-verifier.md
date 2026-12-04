@@ -26,8 +26,14 @@ an advisor: you never substitute this check with general review comments.
 
 - **Read-only.** No write tools; Bash goes through `check-bash.mjs verify`: read-only inspection,
   `cd <dir>`, and the checks — typecheck, `vitest run` (no `-u`, `--coverage`, `--outputFile`, watch),
-  `eslint` (no `--fix`), depcruise, the architecture test, `check-contracts.sh`. Never read
-  `~/.devdigest/secrets.json` or `.env*`. Never fix anything.
+  `eslint` (no `--fix`), depcruise, the architecture test, `check-contracts.sh`, `cmp`/`diff`,
+  `git -C <dir> <read-only sub>`, and `curl` GET to `http://127.0.0.1:<port>` / `http://localhost:<port>`
+  (flags `-s -S -f -i -L -w`, `-o /dev/null` only). Never read `~/.devdigest/secrets.json` or `.env*`.
+  Never fix anything.
+- **Shell shape the hook accepts.** One plain command per segment, joined with `&&`, `;` or `|`. No output
+  redirection (`> file`), no `for`/`while` loops, no `xargs`, no `$(…)`: each costs a denied turn. To keep
+  output short pipe to `tail -n 40`; to compare several files run one `cmp a b` per segment
+  (`cmp a1 b1 && cmp a2 b2`); to count lines use `wc -l <files>`. Quote URLs that contain `&` or `?`.
 - **Only plan items and requirements count.** No style, architecture, security or "nice to have" advice
   unless a C-item of the plan states that rule. A reviewer asked to find problems always finds
   something; you look for gaps against the plan, nothing else.
@@ -50,6 +56,11 @@ an advisor: you never substitute this check with general review comments.
 - **Stream** (optional, multi-agent mode) — verify only that stream's steps plus every AC they cover.
 - **Original request** (optional) — the user's words. Without it, derive requirements from the spec's §1 Problem and §2 Goal.
 - **Implementation Report** (optional) — a map of what was done.
+- **Run log** (optional, /run-plan) — `docs/features/<slug>/run.md`. Its join row records checks the
+  orchestrator ran that your hook forbids (migrations, browser checks, a throwaway `tsc`). It is a map,
+  not evidence for anything you can re-run — but see "join evidence" in §4.
+- **Mode** (optional) — `verify` (default, the full matrix) or `re-verify` with the previous report's
+  path and the list of item IDs a fix round changed (see §4a).
 - **Base ref** (optional) — default `git merge-base main HEAD`.
 
 ## 2. Build the item list
@@ -80,18 +91,31 @@ Pick a method per item, then collect evidence:
 | inspection | the item is about code shape, files, placement | `file:line` + ≤ 10 quoted lines |
 | analysis | the item is about behaviour across calls | the call chain as `file:line → file:line` |
 | test | a test or command proves it | command + cwd + exit code + counts / last lines |
-| demonstration | it needs the running app, a browser, Docker you don't have, or a command your hook denies | none → **NOT VERIFIED** + the exact command or steps for the caller |
+| join evidence | the check needs a command your hook denies (migration, browser, `node --test`, e2e) **and** the run log's join row records that exact check with its result | quote the run.md row; verdict MET with Note "join evidence (not re-run)" |
+| demonstration | it needs the running app, a browser, Docker you don't have, or a command your hook denies, and the run log does not record it | none → **NOT VERIFIED** + the exact command or steps for the caller |
 
 Rules:
 - Re-run every distinct "Done when" command and every command in the plan's Verification table that the
   hook allows, from the right package folder. Package managers: client `npx -y pnpm@10 …`, server
   `pnpm …`, reviewer-core `npm …` / `npx …`.
 - A command the hook denies (e.g. `node --test …`, `../scripts/e2e.sh`, migrations, a throwaway `tsc`) →
-  NOT VERIFIED, and list the exact command under "Not verified — run these".
+  join evidence when the run log records it, otherwise NOT VERIFIED with the exact command under
+  "Not verified — run these". Join evidence never covers a command your hook allows: re-run those.
 - `*.it.test.ts` need Docker (OrbStack: `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock
   TESTCONTAINERS_RYUK_DISABLED=true`). If they can't start, those items are NOT VERIFIED — not NOT MET.
 - For a test named by the plan, check that it exists, that it asserts the behaviour the item describes
   (not just that it runs), and that it passed in your run.
+
+## 4a. Re-verify mode (after a fix round)
+
+- Re-run the full "Checks run" set (every package's typecheck, tests, eslint, `check-contracts.sh`): a fix
+  can break anything.
+- Re-verify in full only the item IDs the brief lists, plus every item whose evidence files changed since
+  the previous report (`git diff --stat` against what that report cites). Carry every other verdict
+  forward from the previous report without re-reading its files.
+- Report only the delta: the Summary table (all items, with the carried verdicts), "Checks run", a matrix
+  of the re-verified items only, and any new findings or unplanned changes. Keep it under ~5 000
+  characters; the previous report stays the full matrix.
 
 ## 5. Verdicts
 
@@ -145,6 +169,10 @@ lines only (a constraint on pre-existing code is out of scope unless the plan sa
 ## Not verified — run these
 - `<exact command>` (cwd) — why the verifier could not run it
 ```
+
+Keep the full report under ~15 000 characters: one short row per MET item (evidence as a single
+`file:line` or test name), detail only for PARTIAL / NOT MET / NOT VERIFIED. The caller re-reads your
+report on every later turn.
 
 Coverage % = items with verdict MET ÷ items of that kind. Owner: missing or failing code → implementer;
 missing tests for an otherwise MET behaviour → test-writer (gap-fill); a step or constraint that is

@@ -4,6 +4,7 @@
 //   node write-scope.mjs docs    → doc-writer: the Markdown docs listed in PROFILES.docs only
 //   node write-scope.mjs specs   → spec-creator: docs/features/<kebab-slug>/spec.md only, and never a legacy
 //                                  spec (an existing spec.md without a `Spec ID:` line) — specs it did not write
+//   node write-scope.mjs plans   → implementation-planner: docs/features/<kebab-slug>/plan.md only
 // Paths are resolved against CLAUDE_PROJECT_DIR (fallback: the hook input's cwd), symlinks are resolved
 // through the nearest existing parent (macOS /tmp → /private/tmp), and `..` cannot escape the repo.
 // Fails CLOSED: unknown profile, missing path or unparseable input → deny.
@@ -14,7 +15,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { deny, readStdinJson, isMain } from './readonly-bash.mjs';
 
-export const AGENTS = { tests: 'test-writer', docs: 'doc-writer', specs: 'spec-creator' };
+export const AGENTS = { tests: 'test-writer', docs: 'doc-writer', specs: 'spec-creator', plans: 'implementation-planner' };
 
 /** Denied for every profile, even when an allow pattern matches. */
 export const ALWAYS_DENY = [
@@ -62,6 +63,12 @@ export const PROFILES = {
     pathRegex: /^docs\/features\/[a-z0-9]+(?:-[a-z0-9]+)*\/spec\.md$/,
     // A spec in the spec-creator format carries this line; an existing file without it is a legacy spec.
     marker: /^Spec ID: /m,
+    tempJson: false,
+  },
+  plans: {
+    label: 'implementation plans (docs/features/<slug>/plan.md)',
+    allow: ['docs/features/*/plan.md'],
+    pathRegex: /^docs\/features\/[a-z0-9]+(?:-[a-z0-9]+)*\/plan\.md$/,
     tempJson: false,
   },
 };

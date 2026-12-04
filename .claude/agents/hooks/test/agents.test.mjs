@@ -9,10 +9,10 @@ import { fileURLToPath } from 'node:url';
 const AGENTS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const REPO = path.resolve(AGENTS_DIR, '..', '..');
 const WRITE_TOOLS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
-const READ_ONLY_AGENTS = ['researcher', 'implementation-planner', 'architecture-reviewer', 'plan-verifier'];
+const READ_ONLY_AGENTS = ['researcher', 'architecture-reviewer', 'plan-verifier'];
 const HOOK_PROFILES = {
   'check-bash.mjs': ['arch', 'verify', 'test'],
-  'write-scope.mjs': ['tests', 'docs', 'specs'],
+  'write-scope.mjs': ['tests', 'docs', 'specs', 'plans'],
   'readonly-bash.mjs': [undefined, 'implementation-planner', 'doc-writer', 'spec-creator'],
   'browser-readonly.mjs': [undefined],
 };
@@ -93,7 +93,7 @@ for (const file of files) {
   });
 }
 
-for (const name of ['test-writer', 'doc-writer', 'spec-creator']) {
+for (const name of ['test-writer', 'doc-writer', 'spec-creator', 'implementation-planner']) {
   test(`${name}: writes go through a Write|Edit|MultiEdit hook`, () => {
     const fm = parseFrontmatter(fs.readFileSync(path.join(AGENTS_DIR, `${name}.md`), 'utf8'));
     assert.ok(fm.hookMatchers.includes('Write|Edit|MultiEdit'), 'missing write hook matcher');

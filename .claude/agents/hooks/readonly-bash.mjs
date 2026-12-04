@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 
 export const READ_ONLY = new Set([
   'ls', 'cat', 'head', 'tail', 'wc', 'grep', 'rg', 'jq', 'find', 'sed', 'sort', 'uniq',
-  'cut', 'tr', 'diff', 'file', 'stat', 'pwd', 'echo', 'printf', 'basename', 'dirname', 'realpath',
+  'cut', 'tr', 'diff', 'cmp', 'file', 'stat', 'pwd', 'echo', 'printf', 'basename', 'dirname', 'realpath',
   'tree', 'du', 'test', 'true', 'git',
 ]);
 
@@ -129,7 +129,11 @@ export function checkReadOnlySegment(segment) {
   const args = w.slice(1);
 
   if (prog === 'git') {
-    const subIdx = args.findIndex((a) => !isFlag(a));
+    // `git -C <dir> <sub>` runs <sub> in <dir>: skip -C and its value. Other global options
+    // (-c, --exec-path, …) stay denied because their value is taken as the subcommand.
+    let subIdx = 0;
+    while (subIdx < args.length && args[subIdx] === '-C' && args[subIdx + 1] !== undefined) subIdx += 2;
+    if (args[subIdx] !== undefined && isFlag(args[subIdx])) subIdx = args.findIndex((a, i) => i >= subIdx && !isFlag(a));
     const sub = args[subIdx];
     if (!GIT_READ_ONLY.has(sub)) return `'git ${sub ?? ''}' is not read-only`;
     const rest = args.slice(subIdx + 1);

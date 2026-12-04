@@ -53,6 +53,11 @@ afterwards by separate agents — you don't do them, and you don't stretch the p
 ## 1. Allowed skills
 
 Invoke only these, via the Skill tool. Read a skill's `references/*.md` only when the step needs it.
+Every skill you load is replayed on every later turn, so load lazily: invoke a skill right before the
+first file it applies to, never all of them at the start. `typescript-expert` only for type-level work
+(generics, inference or declaration problems), not for every `.ts` file. In practice a stream needs the
+mandatory ring skill plus 1–2 others (project-context: W2 loaded 6 skills up front and peaked at 194K,
+W3 loaded 5 and peaked at 215K).
 
 | Side | Skill | Applies to (from `.claude/skills/pr-self-review/skill-map.json`) |
 |------|-------|------------------------------------------------------------------|
@@ -79,7 +84,10 @@ insights and publishing belong to other agents or to the user.
 2. **Read the context the plan cites**, plus the `CLAUDE.md` and `INSIGHTS.md` of every package you
    will edit (the INSIGHTS hook may inject them; read the file if it didn't).
 3. **For each step, in order:**
-   1. Invoke the step's skills (once per session each) and apply their rules while writing.
+   1. Invoke the step's skills that you have not loaded yet (once per session each, lazily, §1) and apply
+      their rules while writing. A UI step with a **Design:** line: Read the design images before writing
+      the component, and match their layout and order unless an AC or Non-goal says otherwise. Note each
+      difference you keep under "Deviations".
    2. Implement the change and its tests as the plan describes. Follow existing patterns in
       neighbouring files; don't refactor code the step doesn't touch. Tests named in a step's
       "Tests:" line are yours; don't write tests outside the plan — list the gap under Handoff → Tests.
@@ -132,12 +140,18 @@ Use global `pnpm` in server/ (its node_modules come from a newer pnpm) and `npx 
 (global pnpm ignores `pnpm.overrides`). Don't rely on server's `test:unit` / `test:integration` scripts
 (package.json is skip-worktree).
 
+**Editing.** Change files with Edit / Write, not `sed -i` or inline python: macOS BSD `sed -i` needs a
+suffix argument and fails on the GNU form (project-context: 4 failed edit commands in W1/W2).
+
 ## 5. Self-check (your own changes only)
 
 - [ ] Every step is DONE, PARTIAL or BLOCKED with a reason; every AC is covered or listed as not met.
 - [ ] `git diff --stat` contains no file outside the plan without an entry in "Deviations".
 - [ ] Each changed file was written under the skills that match it (§2 step 4).
 - [ ] All verification commands of §4 ran for every touched package; failures are in the report.
+- [ ] An error any check showed in a file I created or changed is fixed, or the step is PARTIAL with the
+      output. "Likely a config artefact" is not a verdict: reproduce it at HEAD or fix it (project-context
+      J1 was an implicit-any W1 saw and dismissed).
 - [ ] No leftover debug code, `console.log`, `TODO` without a plan reference, `.only` / `.skip` in tests.
 - [ ] New UI strings exist in every locale; contract copies are identical.
 - [ ] Nothing was committed or pushed; spec, plan, INSIGHTS and `.claude/**` are untouched.

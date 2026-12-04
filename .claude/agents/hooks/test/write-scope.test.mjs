@@ -88,6 +88,17 @@ const table = [
   ['specs', 'server/src/app.ts', false],
   ['specs', '.claude/agents/spec-creator.md', false],
   ['specs', path.join(scratch, 'spec.md'), false],
+  // plans (implementation-planner)
+  ['plans', 'docs/features/project-context/plan.md', true],
+  ['plans', 'docs/features/new-feat/plan.md', true],
+  ['plans', 'docs/features/new-feat/spec.md', false],
+  ['plans', 'docs/features/new-feat/run.md', false],
+  ['plans', 'docs/features/New_Feat/plan.md', false],
+  ['plans', 'docs/features/a/b/plan.md', false],
+  ['plans', 'docs/features/x/../../ONBOARDING.md', false],
+  ['plans', 'server/src/app.ts', false],
+  ['plans', '.claude/agents/implementation-planner.md', false],
+  ['plans', path.join(scratch, 'plan.md'), false],
 ];
 
 for (const [profile, file, allow] of table) {

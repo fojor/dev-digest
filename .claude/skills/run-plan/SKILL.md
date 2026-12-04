@@ -36,9 +36,16 @@ security review, `/pr-self-review`, commits and PRs (the user).
    - Status doesn't start with `ready` or `in progress` → "approve the plan / resolve its draft items";
    - `Execution: to confirm` → ask the user single- or multi-agent (AskUserQuestion), record it in the run log;
    - "Spec changes needed" is not empty → "run spec-creator, then implementation-planner".
-3. `git branch --show-current`, `git status --short`. Uncommitted changes outside the plan's impact map →
-   warn the user and ask whether to continue (they will show up in every review as unplanned changes).
-4. **Run log** `docs/features/<slug>/run.md` (format below): if it exists, resume at the first stage that is
+3. `git branch --show-current`, `git status --short`, `git log --oneline main..HEAD | head`. Say in one line
+   which branch the run will write to and how many commits it already has over main, so a wrong branch is
+   caught before the run, not after it. Don't create or switch branches yourself. Uncommitted changes
+   outside the plan's impact map → warn the user and ask whether to continue (they will show up in every
+   review as unplanned changes).
+4. **Design files.** If the spec's Inputs table cites design examples, note their paths (they must be files
+   in the repo, usually `docs/features/<slug>/design/`). If the spec names designs but gives no path, ask the
+   user for the images now. Without them stage 2's design check cannot run, and UI drift is found only after
+   the run.
+5. **Run log** `docs/features/<slug>/run.md` (format below): if it exists, resume at the first stage that is
    not `done` (unless `--from`); otherwise create it. Also check `git status --short -- docs/features/<slug>`:
    an earlier run may have left work uncommitted — resume from it, don't redo it (root INSIGHTS 2026-11-26).
 
@@ -81,9 +88,18 @@ Fix: J1 — `<command>` (cwd <pkg>) fails: <≤ 30 lines of the failing output>
 
 Re-run only the failed commands, then the whole table once more. **At most 2 fix rounds**; then stop and ask.
 
+**Design check** (when preflight found design files and the diff changes client pages). Open every changed
+page in the browser, take one screenshot per design file, and Read the design image next to it. List the
+concrete differences (layout, order, missing or extra elements, texts) as `D1…`. Skip pixel spacing. A spec
+AC or Non-goal beats the mockup: record those as "kept, per AC…", not as differences. Differences go to a
+new implementer of the UI stream as one fix brief (`Fix: D1 — <page>: <what differs> · design <path>`).
+That counts as one of the 2 join fix rounds. Record `design: N differences → fixed r1 | none` in the join row.
+
 ## 3. Architecture review with fix iterations
 
 **Round 1.** `architecture-reviewer`: `Base: <git merge-base main HEAD>`, `Plan: docs/features/<slug>/plan.md`.
+If the feature is still uncommitted and the base diff also holds earlier, already-committed features, add
+`Scope: git diff HEAD + untracked files (the feature is uncommitted; earlier commits are out of scope)`.
 
 **Triage** every finding A… into the run log:
 
@@ -121,13 +137,18 @@ for every touched package.
 
 ## 4. plan-verifier — the final gate
 
-`plan-verifier`: plan path, the original request if the user gave one, and the run log path (as a map of
-what was done — never as evidence). It runs once, here.
+`plan-verifier`: plan path, the original request if the user gave one, and the run log path (a map of what
+was done; its join row is "join evidence" only for checks the verifier's hook forbids). It runs once, here.
+Don't suggest commands in the brief: the agent knows its hook's allowlist, and a suggestion it may not run
+costs a denied turn.
 
 - **PASS** → set the plan's Status to `implemented (<YYYY-MM-DD>)`, go to 5.
 - **FAIL / INCOMPLETE** → route each finding by its owner:
   - `implementer` → one fix round (fix brief with the item IDs: `AC4 — <what is missing>`), join checks,
-    then **one** more plan-verifier run. Still FAIL → stop and report.
+    then **one** more plan-verifier run in re-verify mode:
+    `Mode: re-verify · Previous report: <path or "the report above"> · Changed items: AC16, AC22`.
+    It re-runs every check but re-reads only those items, and returns a short delta report. Still FAIL →
+    stop and report.
   - `test-writer` (missing tests) — test-writer is on hold: list these under "Test gaps" in the summary for
     the user to decide. Don't ask the implementer to write tests outside its plan.
   - `implementation-planner` / `spec-creator` → list them; the user runs those agents by hand.
@@ -146,6 +167,9 @@ and add test evidence to the spec's ACs".
 - Insight candidates collected from the reports → offer to record them (skill engineering-insights).
 - Offer `/workflow-retro <slug>` — tokens, order and struggles of this run, with recommendations for the agents.
 - Next steps for the user: review the diff, commit, `/pr-self-review`, PR. Nothing was committed.
+- Work after the run (a demo recording, UI polish, a branch move): suggest a fresh session or one
+  subagent with a brief. By now this context holds the whole run, and every further turn replays it.
+  (project-context: ~27M tokens after the run at a 300K+ context, more than all implementers together.)
 
 ## Run log — `docs/features/<slug>/run.md`
 

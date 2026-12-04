@@ -92,5 +92,12 @@ Syntax and diagram types — the `mermaid-diagram` skill.
 
 ## 5. Before writing — self-check
 
+- **Design examples are files.** Every design, mockup or screenshot the spec relies on is a file in the repo,
+  normally `docs/features/<slug>/design/<name>.png`, and the Inputs and provenance table cites that path,
+  never only a name like "design 'Project Context (N6)'". An image pasted into the chat lives only in that
+  session: the planner, the implementers and the verifiers never see it. If the user only pasted images,
+  ask them to save the files there before the spec is approved. A spec that cites a design by name only
+  stays `draft` (project-context: the UI was built from text and reworked after the run).
+
 Run the checklist in [references/quality.md](references/quality.md) §2 on the whole draft. Fix every
 failure before Write; never hand over a spec with a known failure without listing it in Open questions.
