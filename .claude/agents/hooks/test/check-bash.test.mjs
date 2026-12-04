@@ -48,8 +48,15 @@ const VERIFY_ALLOW = [
   'curl -s http://127.0.0.1:3001/repos/abc/context | head -c 1500',
   "curl -s 'http://127.0.0.1:3001/agents/x/context?repo_id=y&z=1'",
   "curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/repos/abc/context",
+  // retro onboarding-generator: denied there, now allowed (same checks, other spellings)
+  'cd server && pnpm -s typecheck',
+  'cd client && npx -y pnpm@10 -s typecheck',
+  'cd /abs/client && npx -y pnpm@10 exec vitest run 2>&1 | tail -n 6',
 ];
 const VERIFY_DENY = [
+  'npx -y pnpm@10 exec vitest',
+  'npx -y pnpm@10 exec vitest run -u',
+  'pnpm -s install',
   'pnpm exec vitest run -u',
   "pnpm exec vitest run '--update'",
   'pnpm exec vitest',
@@ -77,6 +84,7 @@ const VERIFY_DENY = [
   'pnpm typecheck > /tmp/out.txt',
   'for f in a b; do cmp $f $f; done',
   'find src -type f | xargs wc -l',
+  'cd server && (pnpm exec vitest run test/architecture.test.ts 2>&1 | tail -5)',
 ];
 const TEST_ALLOW = [
   'npx tsc --noEmit -p /private/tmp/claude-501/s/scratchpad/tsconfig.rc-tests.json',

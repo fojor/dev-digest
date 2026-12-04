@@ -72,6 +72,12 @@ concrete enough to implement without guessing and must not contradict the rules 
   with no file). If you are told to stop exploring, write the plan at once (root INSIGHTS 2026-11-29).
 - **Shell shape.** One plain read-only command per segment; no `xargs`, loops or redirects. In zsh an
   unquoted `--include=*.tsx` fails with "no matches found": quote globs (`--include='*.tsx'`) or use Grep/Glob.
+  Read files with Read (`offset`/`limit` for big ones) and search with Grep/Glob; keep Bash for `git` and `ls`.
+  `cat`/`sed` chains put whole files into the context every turn (onboarding-generator: 70 Bash calls,
+  0 Grep, 55 files, peak context 205K — the most expensive agent of the run).
+- **You write the plan file, whatever the brief says.** If a brief calls you read-only or asks for the
+  whole plan in your final message, still write `docs/features/<slug>/plan.md` and return only the summary
+  (a 92.7K-char report had to be saved by hand).
 
 ## 1. When invoked
 
@@ -154,6 +160,14 @@ concrete enough to implement without guessing and must not contradict the rules 
     - "Do not touch" lists in every CLAUDE.md (local-only guard, INJECTION_GUARD, grounding gate, …).
     - No hardcoded UI text; new i18n keys in every locale under `client/messages/`.
     - Package managers: client `npx -y pnpm@10`, server global `pnpm`, reviewer-core, e2e and mcp `npm`.
+    - **Cross-module triggers** (an in-process event, a job-handler hook, a listener that starts work):
+      check every gate on the triggered path (readiness, "busy", locks) against the state of the trigger
+      itself — an event emitted at the end of a JobRunner handler fires while that job is still `running`,
+      so a "busy = active job of kind X" gate vetoes the run it should start (onboarding-generator AC26,
+      root INSIGHTS 2026-12-04). Plan a **wiring test** with the real emitter and the real gate, not a faked
+      port, and give it a "Done when".
+    - Keyboard-only ACs (Enter/Space, Tab order): the client has no `@testing-library/user-event`, so plan
+      them as a browser check at the join point, or add the dependency as an explicit step (client INSIGHTS).
 12. **Write the plan** in the format of §4 of this prompt, split it into work streams for the chosen
     mode (§5 of this prompt), then run the checklist (§6 of this prompt).
 
@@ -355,7 +369,8 @@ Rules for checks in multi-agent mode (one shared tree):
 - [ ] Recommendations are listed with a decision (or none were needed).
 - [ ] The execution mode was asked and recorded (or `to confirm` with a recommendation and a Q-item).
 - [ ] Every touched package's CLAUDE.md and INSIGHTS.md was read, counting packages a step only copies into (a `vendor/shared` contract change touches the client copy, so client INSIGHTS apply); applicable entries are constraints in §4, and the step that could break one names it under "Rules that must hold".
-- [ ] Every UI step cites the design files the spec gives (or the plan says the spec gives none).
+- [ ] Every UI step cites the design files the spec gives (or the plan says the spec gives none); a design path outside the repo (a temp `images/` folder) is "Spec changes needed", not a citation.
+- [ ] Every cross-module trigger has its gates checked against the trigger's own state and a wiring test step.
 - [ ] An existing plan was updated, not replaced, and its IDs are unchanged.
 - [ ] Every new/changed file has a ring or folder that matches `onion-architecture` / `frontend-ui-architecture`.
 - [ ] Skills per step come from `skill-map.json` and only from the implementer skill set (§2).

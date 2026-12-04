@@ -14,8 +14,8 @@
 // | K3a | pnpm exec vitest run test/architecture.test.ts (exact)      |  ✓   |   ✓    |  ✓   |
 // | K3b | pnpm exec vitest run <vitest args>                          |  —   |   ✓    |  ✓   |
 // | K4  | [bash] [./|/abs/]scripts/check-contracts.sh                 |  ✓   |   ✓    |  ✓   |
-// | K5  | pnpm typecheck · npx -y pnpm@10 typecheck · npm run typecheck|  —   |   ✓    |  ✓   |
-// | K6  | npx -y pnpm@10 test|vitest run … · npm test [-- …] · npx vitest run … | — | ✓ |  ✓   |
+// | K5  | pnpm [-s] typecheck · npx -y pnpm@10 [-s] typecheck · npm run typecheck|  —   |   ✓    |  ✓   |
+// | K6  | npx -y pnpm@10 test|[exec] vitest run … · npm test [-- …] · npx vitest run … | — | ✓ |  ✓   |
 // | K7  | npx tsc --noEmit -p <temp-dir *.json>                       |  —   |   —    |  ✓   |
 // | K8  | cd <dir>                                                    |  ✓   |   ✓    |  ✓   |
 // | K9  | curl GET http://127.0.0.1:<port>/… or http://localhost:<port>/… |  —   |   ✓    |  —   |
@@ -153,16 +153,18 @@ function matchCheckForm(w, allowed) {
   }
   // K5 typecheck
   const joined = w.join(' ');
-  if (['pnpm typecheck', 'npx -y pnpm@10 typecheck', 'npm run typecheck'].includes(joined)) {
+  if (['pnpm typecheck', 'pnpm -s typecheck', 'npx -y pnpm@10 typecheck', 'npx -y pnpm@10 -s typecheck',
+    'npm run typecheck'].includes(joined)) {
     return { form: 'K5', reason: null };
   }
   // K6 test runners
   if (startsWith(w, ['npx', '-y', 'pnpm@10', 'test'])) {
     return { form: 'K6', reason: checkArgs(w.slice(4), VITEST_FLAGS, 'vitest') };
   }
-  if (startsWith(w, ['npx', '-y', 'pnpm@10', 'vitest'])) {
-    if (w[4] !== 'run') return { form: 'K6', reason: "'vitest' without 'run' starts watch mode" };
-    return { form: 'K6', reason: checkArgs(w.slice(5), VITEST_FLAGS, 'vitest') };
+  if (startsWith(w, ['npx', '-y', 'pnpm@10', 'vitest']) || startsWith(w, ['npx', '-y', 'pnpm@10', 'exec', 'vitest'])) {
+    const at = w[3] === 'exec' ? 5 : 4; // index of 'run'
+    if (w[at] !== 'run') return { form: 'K6', reason: "'vitest' without 'run' starts watch mode" };
+    return { form: 'K6', reason: checkArgs(w.slice(at + 1), VITEST_FLAGS, 'vitest') };
   }
   if (startsWith(w, ['npm', 'test'])) {
     const rest = w.slice(2);
@@ -226,9 +228,9 @@ if (isMain(import.meta.url)) {
   const profile = process.argv[2];
   const agent = AGENTS[profile] ?? `unknown profile '${profile ?? ''}'`;
   const checks = profile === 'arch'
-    ? 'eslint, depcruise, architecture test, check-contracts'
+    ? 'eslint, depcruise, architecture test, check-contracts; no ( … ) subshells — run each command plainly and pipe to tail/head'
     : profile === 'verify'
-      ? 'eslint, depcruise, architecture test, check-contracts, typecheck, vitest run, curl GET to localhost; no output redirection, loops or xargs — run each command plainly and pipe to tail/head'
+      ? 'eslint, depcruise, architecture test, check-contracts, typecheck, vitest run, curl GET to localhost; no output redirection, ( … ) subshells, $?, loops or xargs — run each command plainly and pipe to tail/head'
       : 'eslint, depcruise, architecture test, check-contracts, typecheck, vitest run';
   const msg = (reason) => `${agent} may run only read-only commands and the documented checks (${checks}): ${reason}.`;
   try {

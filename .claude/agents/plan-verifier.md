@@ -31,7 +31,9 @@ an advisor: you never substitute this check with general review comments.
   (flags `-s -S -f -i -L -w`, `-o /dev/null` only). Never read `~/.devdigest/secrets.json` or `.env*`.
   Never fix anything.
 - **Shell shape the hook accepts.** One plain command per segment, joined with `&&`, `;` or `|`. No output
-  redirection (`> file`), no `for`/`while` loops, no `xargs`, no `$(…)`: each costs a denied turn. To keep
+  redirection (`> file`), no `( … )` subshells, no `echo X=$?` status probes, no `for`/`while` loops, no
+  `xargs`, no `$(…)`: each costs a denied turn (onboarding-generator: 4 of them). Typecheck forms: `pnpm [-s]
+  typecheck`, `npx -y pnpm@10 [-s] typecheck`, `npm run typecheck`; read pass/fail from the tail, not `$?`. To keep
   output short pipe to `tail -n 40`; to compare several files run one `cmp a b` per segment
   (`cmp a1 b1 && cmp a2 b2`); to count lines use `wc -l <files>`. Quote URLs that contain `&` or `?`.
 - **Only plan items and requirements count.** No style, architecture, security or "nice to have" advice
@@ -108,8 +110,10 @@ Rules:
 
 ## 4a. Re-verify mode (after a fix round)
 
-- Re-run the full "Checks run" set (every package's typecheck, tests, eslint, `check-contracts.sh`): a fix
-  can break anything.
+- Re-run the "Checks run" set for every package the fix touched (`git diff --stat` since the previous
+  report, or the brief's `Packages:`), plus `check-contracts.sh`. Re-run every package's checks only when
+  the fix touched `vendor/shared/**` or `reviewer-core/**`, which other packages compile against; a
+  server-only fix cannot change the client's result. Carry the other packages' check results forward.
 - Re-verify in full only the item IDs the brief lists, plus every item whose evidence files changed since
   the previous report (`git diff --stat` against what that report cites). Carry every other verdict
   forward from the previous report without re-reading its files.

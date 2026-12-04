@@ -149,6 +149,8 @@ costs a denied turn.
     `Mode: re-verify · Previous report: <path or "the report above"> · Changed items: AC16, AC22`.
     It re-runs every check but re-reads only those items, and returns a short delta report. Still FAIL →
     stop and report.
+    Add `Packages: <the packages the fix touched>` to that brief: the re-verify re-runs the checks of
+    those packages only (onboarding-generator: a server-only fix re-ran the whole client suite).
   - `test-writer` (missing tests) — test-writer is on hold: list these under "Test gaps" in the summary for
     the user to decide. Don't ask the implementer to write tests outside its plan.
   - `implementation-planner` / `spec-creator` → list them; the user runs those agents by hand.

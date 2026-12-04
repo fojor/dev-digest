@@ -97,7 +97,10 @@ Syntax and diagram types — the `mermaid-diagram` skill.
   never only a name like "design 'Project Context (N6)'". An image pasted into the chat lives only in that
   session: the planner, the implementers and the verifiers never see it. If the user only pasted images,
   ask them to save the files there before the spec is approved. A spec that cites a design by name only
-  stays `draft` (project-context: the UI was built from text and reworked after the run).
+  stays `draft` (project-context: the UI was built from text and reworked after the run). A path outside
+  the repo (a session's temp `images/` folder, `/private/tmp/…`) counts as "by name only": it is gone in the
+  next session (onboarding-generator: the spec cited temp paths, the plan cited no design, and the run
+  needed a D1–D4 design fix round).
 
 Run the checklist in [references/quality.md](references/quality.md) §2 on the whole draft. Fix every
 failure before Write; never hand over a spec with a known failure without listing it in Open questions.

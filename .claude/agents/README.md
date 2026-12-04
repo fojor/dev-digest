@@ -47,12 +47,12 @@ task ──► spec-creator ──► docs/features/<slug>/spec.md (requirements
                                 ▼
                        Implementation Report(s)
                                 │
-                ┌───────────────┴────────────────┐   (parallel, read-only, fresh context)
-                ▼                                ▼
-         plan-verifier                 architecture-reviewer
-    Plan Verification Report             Architecture Review
+                ▼   (read-only, fresh context; /run-plan runs them in this order)
+         architecture-reviewer ──► Architecture Review
+                │ CRITICAL → implementer (fix) → re-run architecture-reviewer (≤ 3 rounds)
+                ▼
+         plan-verifier ──► Plan Verification Report   (after the review fixes, so it sees the final code)
                 │ NOT MET → implementer · missing tests → test-writer [gap-fill] → re-run plan-verifier
-                │ CRITICAL → implementer (fix) → re-run architecture-reviewer
                 ▼
            doc-writer ──► plan → implementation record, other docs + Doc Report
                 ▼
@@ -79,6 +79,19 @@ Specs written before the split ([run-cost](../../docs/features/run-cost/spec.md)
 work on them needs a new spec from spec-creator. Repo tooling changes (`.claude/**`, scripts, CI) have no
 spec: their plan is saved the same way, `docs/features/<slug>/plan.md`, with the request's requirements
 quoted as TR… in its §1 instead of AC IDs. Both files are in English and committed with the change.
+
+**Launching spec-creator and implementation-planner from the main session.** Both are started by hand
+(the Agent tool), so the brief is the main session's job:
+- **Design images first.** Before launching spec-creator, copy every image the user pasted or named into
+  `docs/features/<slug>/design/` (spec-creator's hook forbids writing there) and give it the repo paths,
+  never a session's temp `images/` path. If the Spec Report lists files to copy, copy them before approval.
+- **The planner writes `plan.md` itself.** Never call it "read-only" in the brief and never ask for the plan
+  in its report: that produced a 92.7K-char report the main session had to save by hand (onboarding-generator
+  retro #2). Ask for the ≤ 3K summary only.
+- **Questions come back to you.** Launched as a subagent, neither agent gets AskUserQuestion (the table
+  below lists the tool, the runtime drops it): expect a `draft` with open questions, ask the user with
+  AskUserQuestion (≤ 4 per call), then SendMessage the answers to the same agent, or record them in the
+  plan's Status line and §6 yourself.
 
 **Execution mode.** implementation-planner always asks the user: **single-agent** (one implementer pass over
 all steps) or **multi-agent** (work streams, each run by its own implementer instance, in parallel where the
@@ -152,7 +165,7 @@ node --test '.claude/agents/hooks/test/*.test.mjs'
 | Artifact | Produced by | Consumed by | Where | Key structure |
 |----------|-------------|-------------|-------|---------------|
 | Research report | researcher | main session / user | returned as text | mode, TL;DR, findings F1…, "Not found / unverified", sources S1… |
-| Feature spec | spec-creator / user (doc-writer adds test evidence after implementation) | implementation-planner, plan-verifier, user | `docs/features/<slug>/spec.md`, English; materials in `docs/features/<slug>/design/` (put there by the user) | `Spec ID: <slug>` · Status draft / approved / implemented · Approved · Supersedes; Problem and user · Goals / Non-goals · User stories US1… · Workflow (Mermaid, no API) · Acceptance criteria (EARS) AC1… · Edge cases E1… · Non-functional NFR1… · Inputs and provenance · Untrusted inputs UT1… · Open questions OQ1… (legacy specs: no `Spec ID:`, problem / goal / decisions / behaviour / API / ACs + §7 Design and §8 plan) |
+| Feature spec | spec-creator / user (doc-writer adds test evidence after implementation) | implementation-planner, plan-verifier, user | `docs/features/<slug>/spec.md`, English; materials in `docs/features/<slug>/design/` (put there by the user or the main session, never by spec-creator) | `Spec ID: <slug>` · Status draft / approved / implemented · Approved · Supersedes; Problem and user · Goals / Non-goals · User stories US1… · Workflow (Mermaid, no API) · Acceptance criteria (EARS) AC1… · Edge cases E1… · Non-functional NFR1… · Inputs and provenance · Untrusted inputs UT1… · Open questions OQ1… (legacy specs: no `Spec ID:`, problem / goal / decisions / behaviour / API / ACs + §7 Design and §8 plan) |
 | Spec Report | spec-creator | main session, user | returned as text | target, status, counts, materials used, decisions with the user, rejected proposals, self-check, blocking OQs, notes for implementation-planner and the user |
 | Implementation plan | implementation-planner (doc-writer turns it into a record after implementation) | user (approval), implementer, plan-verifier, architecture-reviewer, test-writer | `docs/features/<slug>/plan.md`, English | Status draft / ready / in progress / implemented · Execution single-agent / multi-agent; 1 Plannability check (+ spec changes needed) · 2 Recommendations P1… · 3 Decisions · 4 Design (impact map, constraints C1…) · 5 Steps S1… (covers — ≥ 1 AC ID each, files, skills, rules, tests, done-when; verification, AC coverage) · 6 Execution mode (work streams W1…) · 7 Risks & open points |
 | Code changes | implementer | reviewers, `/pr-self-review` | working tree, uncommitted | — |

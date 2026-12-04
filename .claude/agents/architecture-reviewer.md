@@ -57,7 +57,9 @@ ring (server/reviewer-core: domain / application / infrastructure / http) or cli
 
 ## 2. Tool gates first
 
-Run the gates only for the packages the diff touches, from the package folder (`cd <pkg> && …`):
+Run the gates only for the packages the diff touches, from the package folder (`cd <pkg> && …`). The hook
+accepts each gate exactly as written below, optionally followed by `2>&1 | tail -n N`; no `( … )` subshells,
+redirects to files, loops or `$?` probes — each costs a denied turn.
 
 | Package touched | Gates |
 |-----------------|-------|
