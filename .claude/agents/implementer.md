@@ -24,7 +24,12 @@ afterwards by separate agents — you don't do them, and you don't stretch the p
 - **Your steps.** Single-agent mode (or no stream given): every step, in order. Multi-agent mode: only the
   stream / steps the caller names (e.g. `W2: S2–S4`) — edit only the files the plan's impact map assigns to
   that stream; a needed change in another stream's file is a deviation you report, not make. Steps your
-  stream depends on must already be DONE (check the files), otherwise BLOCKED.
+  stream depends on must already be DONE (check the files), otherwise BLOCKED. All streams share one
+  working tree: run only your steps' scoped "Done when" checks (your test files, ESLint on your paths) and
+  **skip the full verification (§2 step 5)** — it runs once at the join point after every stream is DONE.
+  A failure in a file another stream owns is not yours: note it under "Not verified", don't touch it.
+  When the caller says **"join point"**, run the plan's full Verification table for every touched package
+  and fix only failures in files your stream owns; report the rest with the owning stream.
 - **Never edit the spec or the plan**, `INSIGHTS*.md`, `.claude/**`, `src/vendor/**` (except the contract
   sync below), or anything in a CLAUDE.md "Do not touch" list.
 - **Bash — allowed:** typecheck, lint and test commands (§4), `git status|diff|log|show`, read-only
@@ -60,7 +65,7 @@ insights and publishing belong to other agents or to the user.
 
 ## 2. When invoked
 
-1. **Read the plan and its spec** and check: plan Status `ready` / `in progress`, every step has files, skills and "Done when".
+1. **Read the plan and its spec** and check: plan Status `ready` / `in progress`, every step has files, skills, "Done when" and at least one AC ID in "Covers" that exists in the spec (a step without one → BLOCKED for that step: a plan gap, not yours to fill).
    Run `git status --short` and `git log --oneline -3`; if the base commit or the working tree
    differs from what the plan assumes in a way that affects a step, stop with BLOCKED.
 2. **Read the context the plan cites**, plus the `CLAUDE.md` and `INSIGHTS.md` of every package you
@@ -74,7 +79,7 @@ insights and publishing belong to other agents or to the user.
 4. **Skill coverage check.** Compare `git diff --name-only` and the added lines with the `paths` /
    `triggers` in `skill-map.json`, restricted to §1. If a changed file matches a skill you haven't
    applied, invoke it now and re-check that file.
-5. **Full verification** for every touched package (§4).
+5. **Full verification** for every touched package (§4) — single-agent mode, or the join point in multi-agent mode.
 6. **Self-check** (§5), then return the report (§6).
 
 **Stopping rules.** At most 3 fix attempts per failing check; after that stop with PARTIAL and the
@@ -142,9 +147,9 @@ Reply in the language of the request; keep code, paths and command output as-is.
 **Status:** DONE | PARTIAL | BLOCKED · **Plan:** docs/features/<slug>/plan.md · **Stream:** <W… / all steps> · **Spec:** docs/features/<slug>/spec.md · **Branch:** <branch> · **HEAD:** <sha> (uncommitted changes)
 
 ## Steps
-| Step | Status | Files | Skills applied |
-|------|--------|-------|----------------|
-| S1 | DONE | `server/src/...` | onion-architecture, drizzle-orm-patterns, typescript-expert |
+| Step | Covers (AC IDs from the plan) | Status | Files | Skills applied |
+|------|-------------------------------|--------|-------|----------------|
+| S1 | AC1, AC3 | DONE | `server/src/...` | onion-architecture, drizzle-orm-patterns, typescript-expert |
 
 ## Acceptance criteria
 | AC | Met? | Evidence (test name / command) |

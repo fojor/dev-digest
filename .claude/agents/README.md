@@ -9,8 +9,8 @@ it may do and what goes in and out. The rules themselves live in the agent files
 | Agent | Responsibility | Writes? | Model | Input | Output |
 |-------|----------------|---------|-------|-------|--------|
 | [researcher](researcher.md) | Answers one concrete question from the repo or external sources, with evidence | No | `sonnet` | A question (repo / external / both) | Research report: TL;DR, findings with evidence, "Not found", sources |
-| [spec-creator](spec-creator.md) | Writes the requirements spec (WHAT, in EARS): analyses the request, code, docs, user-provided designs / screenshots and the local UI for gaps, corner cases, module interaction and UX, asks the user about each, gets approval | `docs/features/<slug>/spec.md` only (hook); never a legacy spec | `opus`, effort `high` | A feature request (+ slug, paths to materials) | `spec.md` (Status draft / approved) + Spec Report |
-| [implementation-planner](implementation-planner.md) | Checks the spec's requirements (asks to clarify, recommends improvements), asks multi- vs single-agent execution, and turns them into an implementation plan that fits the architecture and the implementer's skills. Never writes or changes the spec | No | `opus`, effort `high` | Spec path (product feature) or the request (repo tooling) | Implementation plan (markdown) → saved by the caller to `docs/features/<slug>/plan.md` |
+| [spec-creator](spec-creator.md) | Writes the requirements spec (WHAT, in EARS, with workflow diagrams it draws itself; no API or contracts — those are the planner's): analyses the request, code, docs, user-provided design examples, the local UI and live DevDigest state (devdigest MCP, read-only) for gaps, corner cases, participating parts and UX, asks the user about each, gets approval; applies a plan's "Spec changes needed" | `docs/features/<slug>/spec.md` only (hook); never a legacy spec | `opus`, effort `high` | A feature request (+ slug, paths to materials) | `spec.md` (Status draft / approved) + Spec Report |
+| [implementation-planner](implementation-planner.md) | Plans from an `approved` spec: checks every AC is plannable (gaps go back to spec-creator — it never clarifies requirements with the user), recommends better ways to build it, asks multi- vs single-agent execution, and writes an implementation plan whose every step cites the AC IDs it implements. Never writes or changes the spec | No | `opus`, effort `high` | Spec path (product feature) or the request (repo tooling, requirements TR…) | Implementation plan (markdown) → saved by the caller to `docs/features/<slug>/plan.md` |
 | [implementer](implementer.md) | Executes a `ready` implementation plan — all steps, or one work stream in multi-agent mode — in backend and frontend, runs the package checks, self-checks its diff | Code + the plan's tests | `sonnet` | Path to `docs/features/<slug>/plan.md` (+ stream / steps in multi-agent mode) | Uncommitted changes in the working tree + Implementation Report |
 | [test-writer](test-writer.md) | Writes tests that can fail: reproduce a bug before the fix, fill test gaps after the implementer, or cover existing code on request | Test files only (hook) | `sonnet` | Bug / plan path + item IDs / files | Test files + Test Report |
 | [architecture-reviewer](architecture-reviewer.md) | Runs the architecture gates, then reviews the diff for layering rules no tool enforces | No | `opus`, effort `high` | Base ref, optional plan path | Architecture Review (verdict, gates, A… findings) |
@@ -26,7 +26,7 @@ or by the user.
 task ──► spec-creator ──► docs/features/<slug>/spec.md (requirements)
                                    │
                                    ▼
-          implementation-planner: requirements check → questions to the user → recommendations
+          implementation-planner: plannability check (no requirement questions) → recommendations
                                   → "multi-agent or single-agent?" → plan
                                    │  (spec gaps go back to spec-creator; the planner never edits the spec)
                                    ▼  main session saves
@@ -54,11 +54,13 @@ researcher — on demand at any point, when facts are needed (docs, versions, ho
 ```
 
 Agents never call each other; the main session passes spec / plan paths and reports, and in multi-agent
-mode starts one implementer per work stream as the plan's §6 says.
+mode starts one implementer per work stream as the plan's §6 says. All streams share one working tree;
+each runs only its scoped checks, and the full Verification table runs once at the join point, after every
+stream is DONE — then plan-verifier and architecture-reviewer.
 
 **Specs and plans.** One folder per feature: `docs/features/<slug>/`, where `<slug>` is the feature name in
 kebab-case (`run-cost`, `smart-diff`), not the branch. `spec.md` holds the requirements (Problem … ACs) and
-belongs to spec-creator and the user. `plan.md` holds the implementation plan (requirements check,
+belongs to spec-creator and the user. `plan.md` holds the implementation plan (plannability check,
 recommendations, design, constraints C…, steps S…, verification, execution mode with work streams W…) and
 belongs to implementation-planner, which returns the whole file for the main session to save verbatim;
 for an existing plan it updates it in place and keeps its IDs, and for an implemented feature it adds a
@@ -66,7 +68,9 @@ for an existing plan it updates it in place and keeps its IDs, and for an implem
 needed" and goes back to spec-creator. Format — [implementation-planner.md](implementation-planner.md) §4.
 Specs written before the split ([run-cost](../../docs/features/run-cost/spec.md),
 [blast-radius](../../docs/features/blast-radius/spec.md), …) still carry their own §7 Design / §8 plan; new
-work on them goes into `plan.md`. Both files are in English and committed with the feature.
+work on them needs a new spec from spec-creator. Repo tooling changes (`.claude/**`, scripts, CI) have no
+spec: their plan is saved the same way, `docs/features/<slug>/plan.md`, with the request's requirements
+quoted as TR… in its §1 instead of AC IDs. Both files are in English and committed with the change.
 
 **Execution mode.** implementation-planner always asks the user: **single-agent** (one implementer pass over
 all steps) or **multi-agent** (work streams, each run by its own implementer instance, in parallel where the
@@ -96,13 +100,14 @@ implementer never writes tests outside its plan.
 | Read / Grep / Glob | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Bash | read-only, by prompt only | read-only, **hook** `readonly-bash.mjs spec-creator` | read-only, **hook** `readonly-bash.mjs` | build, lint, tests, `git status/diff/log` — by prompt | **hook** `check-bash.mjs test` | **hook** `check-bash.mjs arch` | **hook** `check-bash.mjs verify` | read-only, **hook** `readonly-bash.mjs doc-writer` |
 | Edit / Write | ✗ | `docs/features/<kebab-slug>/spec.md` only, never a legacy spec (no `Spec ID:` line), never removing that line — **hook** `write-scope.mjs specs` | ✗ (never the spec, never the plan file — returns it as text) | ✓ (never the spec or plan, `INSIGHTS*.md`, `.claude/**`, `vendor/**` except contract sync) | test files only, **hook** `write-scope.mjs tests` | ✗ | ✗ | Markdown docs only, **hook** `write-scope.mjs docs` |
-| Skill | ✗ | ✗ | ✗ — two skills preloaded instead | ✓ — only the 10 BE/FE skills in its §1 | ✓ — only the 7 in its §2 (prompt-enforced) | ✗ | ✗ | ✗ |
-| Preloaded skills | — | — | `onion-architecture`, `frontend-ui-architecture` | — | — (invoked per package) | `onion-architecture`, `frontend-ui-architecture` | — | `mermaid-diagram` |
+| Skill | ✗ | ✗ — three skills preloaded instead | ✗ — two skills preloaded instead | ✓ — only the 10 BE/FE skills in its §1 | ✓ — only the 7 in its §2 (prompt-enforced) | ✗ | ✗ | ✗ |
+| Preloaded skills | — | `spec-writing`, `mermaid-diagram`, `security` | `onion-architecture`, `frontend-ui-architecture` | — | — (invoked per package) | `onion-architecture`, `frontend-ui-architecture` | — | `mermaid-diagram` |
 | WebSearch / WebFetch | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | AskUserQuestion | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✓ |
 | Agent (spawn) | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| `maxTurns` | — | 40 | 40 | 80 | 60 | 40 | 50 | 40 |
+| `maxTurns` | — | 60 | 40 | 80 | 60 | 40 | 50 | 40 |
 | Built-in browser | ✗ | look only: `localhost` / `127.0.0.1` / `[::1]`, `navigate` + `read_page` / `get_page_text` / `find` / console + `computer` screenshot·zoom·scroll·hover·wait — **hook** `browser-readonly.mjs`; no clicks, typing, JS or `preview_start` | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| devdigest MCP | ✗ | read only: `list_agents`, `get_findings`, `get_conventions`, `get_blast_radius`; `run_agent_on_pr` disallowed (paid run) | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 
 Project-wide hooks from `.claude/settings.json` (INSIGHTS append-only guard, PR gate) apply to every agent
 on top of this.
@@ -139,9 +144,9 @@ node --test '.claude/agents/hooks/test/*.test.mjs'
 | Artifact | Produced by | Consumed by | Where | Key structure |
 |----------|-------------|-------------|-------|---------------|
 | Research report | researcher | main session / user | returned as text | mode, TL;DR, findings F1…, "Not found / unverified", sources S1… |
-| Feature spec | spec-creator / user (doc-writer adds test evidence after implementation) | implementation-planner, plan-verifier, user | `docs/features/<slug>/spec.md`, English; materials in `docs/features/<slug>/design/` (put there by the user) | `Spec ID: <slug>` · Status draft / approved / implemented · Supersedes; Problem and user · Goals / Non-goals · User stories US1… · Acceptance criteria (EARS) AC1… · Edge cases E1… · Non-functional NFR1… · Inputs and provenance · Untrusted inputs UI1… · Open questions OQ1… (legacy specs: no `Spec ID:`, problem / goal / decisions / behaviour / API / ACs + §7 Design and §8 plan) |
-| Spec Report | spec-creator | main session, user | returned as text | target, status, counts, materials used, decisions with the user, rejected proposals, blocking OQs, notes for implementation-planner and the user |
-| Implementation plan | implementation-planner (doc-writer turns it into a record after implementation) | user (approval), implementer, plan-verifier, architecture-reviewer, test-writer | `docs/features/<slug>/plan.md`, English | Status draft / ready / in progress / implemented · Execution single-agent / multi-agent; 1 Requirements check (+ clarifications, spec changes needed) · 2 Recommendations P1… · 3 Decisions · 4 Design (impact map, constraints C1…) · 5 Steps S1… (covers, files, skills, rules, tests, done-when; verification, AC coverage) · 6 Execution mode (work streams W1…) · 7 Risks & open points |
+| Feature spec | spec-creator / user (doc-writer adds test evidence after implementation) | implementation-planner, plan-verifier, user | `docs/features/<slug>/spec.md`, English; materials in `docs/features/<slug>/design/` (put there by the user) | `Spec ID: <slug>` · Status draft / approved / implemented · Approved · Supersedes; Problem and user · Goals / Non-goals · User stories US1… · Workflow (Mermaid, no API) · Acceptance criteria (EARS) AC1… · Edge cases E1… · Non-functional NFR1… · Inputs and provenance · Untrusted inputs UT1… · Open questions OQ1… (legacy specs: no `Spec ID:`, problem / goal / decisions / behaviour / API / ACs + §7 Design and §8 plan) |
+| Spec Report | spec-creator | main session, user | returned as text | target, status, counts, materials used, decisions with the user, rejected proposals, self-check, blocking OQs, notes for implementation-planner and the user |
+| Implementation plan | implementation-planner (doc-writer turns it into a record after implementation) | user (approval), implementer, plan-verifier, architecture-reviewer, test-writer | `docs/features/<slug>/plan.md`, English | Status draft / ready / in progress / implemented · Execution single-agent / multi-agent; 1 Plannability check (+ spec changes needed) · 2 Recommendations P1… · 3 Decisions · 4 Design (impact map, constraints C1…) · 5 Steps S1… (covers — ≥ 1 AC ID each, files, skills, rules, tests, done-when; verification, AC coverage) · 6 Execution mode (work streams W1…) · 7 Risks & open points |
 | Code changes | implementer | reviewers, `/pr-self-review` | working tree, uncommitted | — |
 | Implementation Report | implementer | main session, reviewers | returned as text | Status DONE / PARTIAL / BLOCKED, steps table, AC evidence, verification with output, deviations, not verified, handoff to reviewers (incl. Tests), insight candidates |
 | Test Report | test-writer | main session, plan-verifier | returned as text (tests in the working tree) | Status DONE / RED / PARTIAL / FOUND_BUG / BLOCKED, targets T1…, "Can it fail?", verification, bugs found, needed non-test changes |

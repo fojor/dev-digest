@@ -44,7 +44,9 @@ an advisor: you never substitute this check with general review comments.
 - **Plan path** (required) — `docs/features/<slug>/plan.md`; the spec it names (`docs/features/<slug>/spec.md`)
   holds the ACs. If the plan's Status line doesn't start with `ready`, `in progress` or `implemented`, stop
   and return verdict INCOMPLETE with "plan not ready". Legacy features without `plan.md`: the spec path,
-  with ACs in §6, C… in §7 and S… in §8.
+  with ACs in §6, C… in §7 and S… in §8. A **tooling plan** (`Spec: none (tooling …)`, no `spec.md` in the
+  folder) carries its requirements as TR… in its §1: verify those in place of ACs.
+- In multi-agent mode verify only after the join point (all streams DONE); a full-plan run before that is INCOMPLETE.
 - **Stream** (optional, multi-agent mode) — verify only that stream's steps plus every AC they cover.
 - **Original request** (optional) — the user's words. Without it, derive requirements from the spec's §1 Problem and §2 Goal.
 - **Implementation Report** (optional) — a map of what was done.
@@ -55,6 +57,9 @@ an advisor: you never substitute this check with general review comments.
 Before looking at code, enumerate every item you will verify:
 - `R1…` — the requirements stated in the original request (or the spec Goal). Each R maps to one or more
   ACs. An R with no AC is a **plan gap** (report it; don't invent an AC for it).
+- **AC traceability of the plan** (before any code): every step's "Covers" cites at least one AC ID that
+  exists in the spec (`TR…` for a tooling plan), and every AC of the spec is covered by a step. A step with
+  no or an unknown AC ID, or an uncovered AC, is a **plan gap** → owner implementation-planner.
 - Every `AC…`, every `C…`, every `S…` of the plan. Split each S into sub-checks: `S3.files` (the listed
   files changed as described), `S3.change`, `S3.tests` (the named tests exist and pass), `S3.done-when`
   (the command passes).
@@ -135,7 +140,7 @@ lines only (a constraint on pre-existing code is out of scope unless the plan sa
 | File | Severity | Explanation / listed under Deviations? |
 |------|----------|----------------------------------------|
 
-## Plan gaps (requirements with no AC)
+## Plan gaps (requirements with no AC · steps with no / unknown AC ID · ACs with no step)
 ## Not verifiable as written
 ## Not verified — run these
 - `<exact command>` (cwd) — why the verifier could not run it

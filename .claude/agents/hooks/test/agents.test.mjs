@@ -115,4 +115,7 @@ test('spec-creator: browser tools are look-only', () => {
   assert.ok(fm.hookMatchers.includes('mcp__Claude_Browser__navigate|mcp__Claude_Browser__computer'), 'missing browser hook matcher');
   assert.ok(fm.hookCommands.some((c) => c.includes('browser-readonly.mjs')), 'missing browser-readonly hook');
   assert.ok(!tools.includes('MultiEdit') && !tools.includes('NotebookEdit'), 'only Write and Edit may write');
+  assert.ok(!tools.includes('mcp__devdigest__run_agent_on_pr'), 'run_agent_on_pr starts a paid run');
+  assert.ok(list(fm.disallowedTools).includes('mcp__devdigest__run_agent_on_pr'), 'run_agent_on_pr not disallowed');
+  assert.deepEqual(fm.skills, ['spec-writing', 'mermaid-diagram', 'security']);
 });
