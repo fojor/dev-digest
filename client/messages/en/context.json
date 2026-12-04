@@ -1,24 +1,119 @@
 {
   "title": "Project Context",
-  "chunks": "{count} chunks",
-  "reindex": "Re-index",
-  "indexing": "Indexing…",
-  "resync": "Resync",
-  "resyncing": "Resyncing…",
-  "indexStatus": "Index status: {status}",
-  "loadError": "Couldn’t load specs",
-  "kb": "{kb}kb",
+  "subtitle": "Markdown documents of the repository (specs, docs, insights) that agents can read as grounding context.",
+  "notReady": "Repository is not ready yet",
+  "notReadyHint": "Documents appear once the repository has been cloned. Your attachments are kept.",
+  "loadError": "Couldn’t load project context",
+  "repoFallback": "repository",
+  "toolbar": {
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "newDoc": "New document",
+    "upload": "Upload",
+    "editRoots": "Edit roots"
+  },
+  "refreshError": "Couldn’t rescan the repository",
   "empty": {
-    "title": "No spec files yet",
-    "body": "Drop your PRDs, tech specs, and acceptance criteria under .devdigest/specs/. Every agent and the PR brief read them as grounding context."
+    "title": "No project documents found",
+    "body": "Looked for Markdown files matching: {roots}. Create or upload a document, or change the roots."
   },
-  "mode": {
-    "preview": "preview",
-    "edit": "edit"
+  "tree": {
+    "label": "Documents",
+    "rootFolder": "(repository root)"
   },
-  "editor": {
-    "loadError": "Couldn’t load spec",
-    "save": "Save",
-    "saving": "Saving…"
+  "types": {
+    "specs": "Specs",
+    "docs": "Docs",
+    "insights": "Insights",
+    "other": "Other"
+  },
+  "uncommitted": "uncommitted",
+  "uncommittedHint": "Not visible to reviews until it is committed and part of the PR's branch",
+  "unreadable": "cannot be read as text",
+  "tokens": "{count, plural, one {# token} other {# tokens}}",
+  "usedBy": "Used by {agents, plural, one {# agent} other {# agents}} · {skills, plural, one {# skill} other {# skills}}",
+  "footer": "{count, plural, one {# document} other {# documents}} · last scan {time}",
+  "footerNever": "{count, plural, one {# document} other {# documents}}",
+  "preview": {
+    "empty": "Select a document to preview it.",
+    "loadError": "Couldn’t load the document"
+  },
+  "roots": {
+    "title": "Context roots",
+    "hint": "Glob patterns, relative to the repository root. Only Markdown files that match are listed. .git/ and node_modules/ are always excluded.",
+    "patternLabel": "Pattern {index}",
+    "add": "Add pattern",
+    "remove": "Remove pattern {index}",
+    "save": "Save roots",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "unknownError": "Couldn’t save the roots. The previous roots are kept.",
+    "reasons": {
+      "empty_list": "Add at least one pattern.",
+      "empty": "The pattern is empty.",
+      "absolute": "The pattern must be relative, not start with “/”.",
+      "parent_segment": "The pattern must not contain “..”.",
+      "unbalanced": "Brackets or braces are not balanced.",
+      "invalid_char": "The pattern contains a character that is not allowed."
+    }
+  },
+  "newDoc": {
+    "title": "New document",
+    "folder": "Folder",
+    "folderHint": "Relative to the repository root, e.g. docs/specs. Leave empty for the root.",
+    "name": "File name",
+    "namePlaceholder": "feature.md",
+    "content": "Markdown",
+    "create": "Create",
+    "creating": "Creating…",
+    "cancel": "Cancel",
+    "nameRequired": "Enter a file name.",
+    "hint": "The file is written to your working copy. It is not committed."
+  },
+  "upload": {
+    "title": "Upload documents",
+    "folder": "Folder",
+    "files": "Markdown files",
+    "submit": "Upload",
+    "uploading": "Uploading…",
+    "close": "Close",
+    "cancel": "Cancel",
+    "noFiles": "Choose at least one .md file.",
+    "tooLarge": "{name} is larger than {limit} and was not uploaded.",
+    "notMd": "{name} is not a .md file and was not uploaded.",
+    "done": "{name} — uploaded",
+    "skipped": "{name} — skipped",
+    "failed": "{name} — {reason}"
+  },
+  "overwrite": {
+    "title": "Replace existing file?",
+    "body": "A file with this path already exists — replace it?",
+    "confirm": "Replace",
+    "cancel": "Cancel"
+  },
+  "rejected": {
+    "not_md": "Only .md files can be written.",
+    "outside_roots": "The path is outside the context roots.",
+    "unsafe_path": "The path is not allowed.",
+    "excluded_dir": "Files inside .git/ or node_modules/ cannot be written.",
+    "symlink": "The path goes through a symbolic link.",
+    "unknown": "The server refused this path.",
+    "tooLarge": "The file is larger than {limit}.",
+    "notReady": "Repository is not ready yet",
+    "other": "Couldn’t write the file."
+  },
+  "docList": {
+    "filterPlaceholder": "Filter documents…",
+    "noMatch": "No documents match the filter.",
+    "empty": "No documents found in this repository.",
+    "dragHandle": "Drag to reorder {path}",
+    "preview": "Preview",
+    "previewAria": "Preview {path}",
+    "loading": "Loading…",
+    "loadError": "Couldn’t load the document",
+    "via": "via {skill}",
+    "uncountable": "n/a",
+    "outsideRoots": "outside context roots",
+    "missing": "file missing"
   }
 }

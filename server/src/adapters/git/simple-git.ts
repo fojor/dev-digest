@@ -297,6 +297,48 @@ export class SimpleGitClient implements GitClient {
     if (size > maxBytes) throw gitFileError('too_large', 'File too large');
     return g.raw(['show', '--end-of-options', spec]);
   }
+
+  async entryKindsAt(
+    repo: RepoRef,
+    sha: string,
+    paths: string[],
+  ): Promise<Record<string, 'file' | 'symlink' | 'submodule' | 'dir'>> {
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw gitFileError('invalid_argument', 'Invalid commit sha');
+    for (const p of paths) {
+      if (!isSafeGitPath(p)) throw gitFileError('invalid_argument', 'Invalid path');
+    }
+    const result: Record<string, 'file' | 'symlink' | 'submodule' | 'dir'> = {};
+    if (paths.length === 0) return result;
+    const g = this.git(repo);
+    for (let i = 0; i < paths.length; i += 200) {
+      const chunk = paths.slice(i, i + 200);
+      let out: string;
+      try {
+        out = await g.raw(['ls-tree', '-z', '--full-tree', '--end-of-options', sha, '--', ...chunk]);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : '';
+        if (/bad object|not a valid object|unable to read|could not get object|not a tree object/i.test(msg)) {
+          throw gitFileError('missing_object', 'Commit missing in clone');
+        }
+        throw e;
+      }
+      for (const rec of out.split('\0')) {
+        const m = /^(\d+) (\w+) [0-9a-f]+\t(.+)$/s.exec(rec);
+        if (!m) continue;
+        const [, mode, type, path] = m;
+        const kind =
+          type === 'tree'
+            ? 'dir'
+            : mode === '120000'
+              ? 'symlink'
+              : mode === '160000'
+                ? 'submodule'
+                : 'file';
+        result[path!] = kind;
+      }
+    }
+    return result;
+  }
 }
 
 function gitFileError(

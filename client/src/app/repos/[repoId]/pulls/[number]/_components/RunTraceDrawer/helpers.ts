@@ -1,6 +1,7 @@
 import type { LogLine } from "@devdigest/ui";
 import type { RunTrace, ToolCall } from "@devdigest/shared";
 import { dedupeKeys } from "@/lib/stable-keys";
+import { SKIP_REASONS } from "./constants";
 
 interface RawEvent {
   t: string;
@@ -33,4 +34,17 @@ export function formatTokens(tokensIn: number, tokensOut: number): string {
  *  same call can legitimately repeat, so repeats get an occurrence suffix. */
 export function toolCallKeys(calls: readonly Pick<ToolCall, "tool" | "args">[]): string[] {
   return dedupeKeys(calls.map((tc) => `${tc.tool}(${tc.args})`));
+}
+
+/** Message key (under `runs.trace.skipReasons`) for a skip reason; unknown codes → "unknown". */
+export function skipReasonKey(reason: string): string {
+  return (SKIP_REASONS as readonly string[]).includes(reason) ? reason : "unknown";
+}
+
+/** Where a project-context doc came from: "agent" or the skill it was inherited through. */
+export function docOrigin(doc: { origin: "agent" | "skill"; skill_name: string | null }): {
+  kind: "agent" | "skill";
+  skill: string;
+} {
+  return doc.origin === "skill" && doc.skill_name ? { kind: "skill", skill: doc.skill_name } : { kind: "agent", skill: "" };
 }

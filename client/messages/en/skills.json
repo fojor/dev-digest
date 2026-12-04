@@ -45,6 +45,7 @@
     "tabs": {
       "config": "Config",
       "preview": "Preview",
+      "context": "Context",
       "stats": "Stats",
       "versions": "Versions"
     },
@@ -149,5 +150,16 @@
       "type": "Type"
     },
     "close": "Close"
+  },
+  "contextTab": {
+    "title": "Project context to use",
+    "hint": "Any agent using this skill inherits these documents.",
+    "attachedCount": "{count} attached",
+    "serializesAs": "Serializes as",
+    "serializesEmpty": "Nothing attached.",
+    "notReady": "Repository is not ready yet",
+    "noRepo": "Select a repository to attach project documents.",
+    "loadError": "Could not load this skill's project context.",
+    "saveError": "Could not save the attached documents."
   }
 }

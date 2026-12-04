@@ -48,6 +48,7 @@
     "tabs": {
       "config": "Config",
       "skills": "Skills",
+      "context": "Context",
       "evals": "Evals",
       "stats": "Stats",
       "ci": "CI"
@@ -109,5 +110,17 @@
     "dragHandle": "Drag to reorder {name}",
     "loadError": "Could not load this agent's skills.",
     "globallyOff": "off globally"
+  },
+  "contextTab": {
+    "title": "Project context",
+    "attachedCount": "{attached} of {total} attached",
+    "hint": "Order matters — earlier docs appear earlier in the assembled ## Project context block. Toggle to attach.",
+    "injectedNote": "Injected as an untrusted block (## Project context) into every run.",
+    "total": "≈ {count} tokens",
+    "largeWarning": "Large context — every run sends these tokens",
+    "notReady": "Repository is not ready yet",
+    "noRepo": "Select a repository to attach project documents.",
+    "loadError": "Could not load this agent's project context.",
+    "saveError": "Could not save the attached documents."
   }
 }

@@ -65,4 +65,10 @@ export const DOMAIN_STATUS: Readonly<Record<string, number>> = {
   conventions_scan_in_progress: 409,
   conventions_extraction_failed: 502,
   convention_not_found: 404,
+  invalid_context_roots: 422,
+  context_path_rejected: 422,
+  context_doc_exists: 409,
+  context_doc_too_large: 413,
+  context_repo_not_ready: 409,
+  context_doc_not_found: 404,
 };

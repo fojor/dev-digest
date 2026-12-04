@@ -94,9 +94,12 @@ export const s = {
   configList: { display: "flex", flexDirection: "column", gap: 10, fontSize: 13 } satisfies CSSProperties,
   configModel: { color: "var(--accent-text)" } satisfies CSSProperties,
   configProvider: { color: "var(--text-secondary)" } satisfies CSSProperties,
-  specsWrap: { display: "flex", gap: 6, flexWrap: "wrap" } satisfies CSSProperties,
+  specsWrap: { display: "flex", gap: "4px 16px", flexWrap: "wrap" } satisfies CSSProperties,
   specsNone: { color: "var(--text-muted)" } satisfies CSSProperties,
   spec: { fontSize: 12, color: "var(--text-secondary)" } satisfies CSSProperties,
+  specsList: { display: "flex", flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: "4px 16px" } satisfies CSSProperties,
+  specMeta: { color: "var(--text-muted)", fontSize: 11, marginLeft: 6 } satisfies CSSProperties,
+  specsTotal: { fontSize: 12, color: "var(--text-secondary)", flexBasis: "100%" } satisfies CSSProperties,
   statsRow: { display: "flex", gap: 10 } satisfies CSSProperties,
   rawPre: {
     margin: 0,

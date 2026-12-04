@@ -1,0 +1,1 @@
+export { NewDocModal } from "./NewDocModal";

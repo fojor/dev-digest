@@ -9,7 +9,7 @@ import type { RunTrace, FindingRecord } from "@devdigest/shared";
 import { formatCost } from "@/lib/format-cost";
 import { dedupeKeys } from "@/lib/stable-keys";
 import { PROMPT_COLORS } from "../../constants";
-import { formatSeconds, formatTokens, toolCallKeys } from "../../helpers";
+import { docOrigin, formatSeconds, formatTokens, skipReasonKey, toolCallKeys } from "../../helpers";
 import { s } from "../../styles";
 import { TraceSection } from "../TraceSection";
 import { ToolCallRow } from "../ToolCallRow";
@@ -20,6 +20,7 @@ import { Row, Stat } from "../atoms";
 export function TraceBody({ trace, findings }: { trace: RunTrace; findings: FindingRecord[] }) {
   const t = useTranslations("runs");
   const stats = trace.stats;
+  const pc = trace.project_context;
   return (
     <>
       <TraceSection icon="Settings" title={t("trace.configuration")}>
@@ -38,18 +39,47 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
             <span>{t("trace.config.items", { count: trace.memory_pulled.length })}</span>
           </Row>
           <Row label={t("trace.config.specsRead")}>
-            <div style={s.specsWrap}>
-              {trace.specs_read.length === 0 ? (
-                <span style={s.specsNone}>{t("trace.config.none")}</span>
-              ) : (
-                dedupeKeys(trace.specs_read).map((key, i) => (
-                  <span key={key} className="mono" style={s.spec}>
-                    {trace.specs_read[i]}
-                  </span>
-                ))
-              )}
-            </div>
+            {pc && pc.docs.length > 0 ? (
+              <div style={s.specsList}>
+                {pc.docs.map((d) => {
+                  const origin = docOrigin(d);
+                  return (
+                    <span key={d.path} className="mono" style={s.spec}>
+                      {d.path}
+                      <span style={s.specMeta}>
+                        {t("trace.config.specTokens", { count: d.tokens })} ·{" "}
+                        {origin.kind === "skill" ? t("trace.config.specVia", { skill: origin.skill }) : t("trace.config.specAgent")}
+                      </span>
+                    </span>
+                  );
+                })}
+                <span style={s.specsTotal}>{t("trace.config.specsTotal", { count: pc.total_tokens })}</span>
+              </div>
+            ) : (
+              <div style={s.specsWrap}>
+                {trace.specs_read.length === 0 ? (
+                  <span style={s.specsNone}>{t("trace.config.none")}</span>
+                ) : (
+                  dedupeKeys(trace.specs_read).map((key, i) => (
+                    <span key={key} className="mono" style={s.spec}>
+                      {trace.specs_read[i]}
+                    </span>
+                  ))
+                )}
+              </div>
+            )}
           </Row>
+          {pc && pc.skipped.length > 0 && (
+            <Row label={t("trace.config.skipped")}>
+              <div style={s.specsList}>
+                {pc.skipped.map((k) => (
+                  <span key={`${k.origin}:${k.skill_name ?? ""}:${k.path}`} style={s.spec}>
+                    <span className="mono">{k.path}</span> — {t(`trace.skipReasons.${skipReasonKey(k.reason)}`)}
+                  </span>
+                ))}
+              </div>
+            </Row>
+          )}
         </div>
       </TraceSection>
 
@@ -95,7 +125,15 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
           <PromptBlock label={t("trace.prompt.repoMap")} text={trace.prompt_assembly.repo_map} color={PROMPT_COLORS.repoMap} />
         )}
         {trace.prompt_assembly.specs != null && (
-          <PromptBlock label={t("trace.prompt.specs")} text={trace.prompt_assembly.specs} color={PROMPT_COLORS.specs} />
+          <PromptBlock
+            label={
+              pc
+                ? t("trace.prompt.skillsTokens", { label: t("trace.prompt.specs"), count: pc.total_tokens })
+                : t("trace.prompt.specs")
+            }
+            text={trace.prompt_assembly.specs}
+            color={PROMPT_COLORS.specs}
+          />
         )}
         {trace.prompt_assembly.callers != null && (
           <PromptBlock label={t("trace.prompt.callers")} text={trace.prompt_assembly.callers} color={PROMPT_COLORS.callers} />

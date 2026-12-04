@@ -155,6 +155,48 @@ describe('reviewPullRequest (engine)', () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every((s) => s === 'sess-abc')).toBe(true);
   });
+
+  it('projectDocs: single pass makes one LLM call and the user message carries the doc block', async () => {
+    const users: string[] = [];
+    let calls = 0;
+    const recorder: LLMProvider = {
+      id: 'openrouter',
+      async completeStructured<T>(req: Parameters<LLMProvider['completeStructured']>[0]): Promise<StructuredResult<T>> {
+        calls += 1;
+        users.push(req.messages.map((m: { content: string }) => m.content).join('\n'));
+        return {
+          data: fixture as unknown as T,
+          model: req.model,
+          tokensIn: 0,
+          tokensOut: 0,
+          costUsd: 0,
+          raw: '',
+          attempts: 1,
+        };
+      },
+      async listModels() {
+        return [];
+      },
+      async complete() {
+        throw new Error('not used');
+      },
+      async embed() {
+        return [];
+      },
+    };
+    const diff = await new MockGitClient().diff();
+    await reviewPullRequest({
+      systemPrompt: 's',
+      model: 'm',
+      diff,
+      llm: recorder,
+      strategy: 'single-pass',
+      projectDocs: [{ path: 'docs/spec.md', text: 'SPEC BODY' }],
+    });
+    expect(calls).toBe(1);
+    expect(users[0]).toContain('<untrusted source="project-context:docs/spec.md">');
+    expect(users[0]).toContain('SPEC BODY');
+  });
 });
 
 describe('reviewPullRequest — onUsage', () => {

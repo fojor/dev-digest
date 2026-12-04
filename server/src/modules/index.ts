@@ -11,6 +11,7 @@ import repoIntel from './repo-intel/index.js';
 import conventions from './conventions/index.js';
 import intent from './intent/index.js';
 import blast from './blast/index.js';
+import projectContext from './project-context/index.js';
 
 /**
  * Module registry. Each feature module is a Fastify plugin — legacy modules
@@ -39,4 +40,5 @@ export const modules: Record<string, FastifyPluginAsync> = {
   conventions,
   intent,
   blast,
+  projectContext,
 };

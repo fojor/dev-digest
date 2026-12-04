@@ -24,6 +24,8 @@ import type {
   ReviewFinding,
   ReviewIntent,
   AttributedFinding,
+  RunContextDoc,
+  RunContextSkip,
   RunSkillRecord,
 } from './types.js';
 
@@ -147,6 +149,19 @@ export interface IntentProvider {
   forReview(workspaceId: string, prId: string): Promise<ReviewIntent | null>;
 }
 
+/** Reads the project-context documents attached to an agent (and its skills) from the PR head commit. */
+export interface ProjectContextSource {
+  /** Must not throw for a single document: unreadable ones come back in `skipped`. */
+  resolveForRun(input: {
+    workspaceId: string;
+    agentId: string;
+    repoId: string;
+    repo: { owner: string; name: string };
+    prNumber: number;
+    headSha: string;
+  }): Promise<{ docs: RunContextDoc[]; skipped: RunContextSkip[] }>;
+}
+
 /** What a background review run needs — never the Container itself. */
 export interface ReviewRunDeps {
   repo: ReviewsRepository;
@@ -161,6 +176,8 @@ export interface ReviewRunDeps {
   countTokens: (text: string) => number;
   /** PR intent resolver; absent → reviews run without an intent (fail-open). */
   intent?: IntentProvider;
+  /** Project-context resolver; absent → runs go without project context (fail-open). */
+  projectContext?: ProjectContextSource;
 }
 
 /** Built in platform/container.ts (`container.reviewService`). */

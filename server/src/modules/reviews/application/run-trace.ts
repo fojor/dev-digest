@@ -1,4 +1,4 @@
-import type { RunTrace } from '@devdigest/shared';
+import type { RunProjectContext, RunTrace } from '@devdigest/shared';
 import type { reviewPullRequest } from '@devdigest/reviewer-core';
 import type { RunEvents, RunLog } from '../domain/ports.js';
 import type { PullRequest, ReviewAgent } from '../domain/types.js';
@@ -29,6 +29,7 @@ export function buildRunTrace(
     findings: number;
     grounding: string;
     skillsTokens: number | null;
+    projectContext: RunProjectContext | null;
   },
 ): RunTrace {
   const { durationMs, tokensIn, tokensOut, costUsd, grounding } = stats;
@@ -58,7 +59,8 @@ export function buildRunTrace(
     })),
     raw_output: outcome.raw,
     memory_pulled: [],
-    specs_read: [],
+    specs_read: stats.projectContext ? stats.projectContext.docs.map((d) => d.path) : [],
+    project_context: stats.projectContext,
     // Persisted log = the run's FULL event buffer (incl. shared pre-work:
     // diff load + intent), not just events recorded inside runOneAgent.
     log: runLog.logFor(runId),

@@ -16,7 +16,19 @@ export const PROMPT_COLORS = {
   skills: "var(--accent)",
   memory: "var(--warn)",
   repoMap: "var(--accent)",
-  specs: "var(--text-secondary)",
+  specs: "var(--accent)",
   callers: "var(--warn)",
   user: "var(--ok)",
 } as const;
+
+/** Skip reasons the server can record for a project-context document. Each has a
+ *  `runs.trace.skipReasons.<reason>` message; an unknown code falls back to `unknown`. */
+export const SKIP_REASONS = [
+  "not_found",
+  "outside_roots",
+  "not_text",
+  "not_regular_file",
+  "too_large",
+  "invalid_path",
+  "head_unavailable",
+] as const;

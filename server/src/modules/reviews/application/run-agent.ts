@@ -6,12 +6,13 @@ import { REVIEW_STRATEGY } from './constants.js';
 import { attributeFindings, renderSkillBlock, taskLine } from './helpers.js';
 import { RunCancelledError, type RunOutcome } from './run-types.js';
 import { buildCallersDigest, buildRankNote, buildRepoMapDigest } from './run-context.js';
+import { buildProjectContext } from './run-project-context.js';
 import { buildRunTrace, runCost, traceFromBuffer } from './run-trace.js';
 
 /** The deps a single agent run uses (no git: the diff is loaded once upstream). */
 export type AgentRunDeps = Pick<
   ReviewRunDeps,
-  'repo' | 'runBus' | 'llmFor' | 'repoIntel' | 'skills' | 'countTokens'
+  'repo' | 'runBus' | 'llmFor' | 'repoIntel' | 'skills' | 'countTokens' | 'projectContext'
 >;
 
 /**
@@ -92,6 +93,15 @@ export async function runOneAgent(
       skills.map((s, i) => ({ skillId: s.id, skillVersion: s.version, position: i, tokens: skillTokens[i]! })),
     );
 
+    // Project Context — docs attached to the agent (and inherited from its
+    // skills) for this repo, read from the PR head. Fail-open.
+    const projectContext = await buildProjectContext(
+      d.projectContext,
+      { workspaceId, agentId: agent.id, pull, repo },
+      d.countTokens,
+      runLog,
+    );
+
     // ---- Engine: assemble → single-pass → grounding -----------------------
     // The pure review pipeline lives in @devdigest/reviewer-core (shared with
     // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -105,6 +115,8 @@ export async function runOneAgent(
       // to the studio default. single-pass = whole diff in one call.
       strategy: agent.strategy ?? REVIEW_STRATEGY,
       ...(skills.length > 0 ? { skills: skillBlocks } : {}),
+      // No docs → field omitted → prompt byte-identical to the pre-feature shape.
+      ...(projectContext.projectDocs.length > 0 ? { projectDocs: projectContext.projectDocs } : {}),
       // T1.3 — pass the callers digest only when we built one. assemblePrompt
       // omits the section when this is empty/undefined.
       ...(callersDigest ? { callers: callersDigest } : {}),
@@ -195,6 +207,7 @@ export async function runOneAgent(
       costUsd,
       findings: findingRows.length,
       grounding,
+      projectContext: projectContext.trace,
     });
     runLog.info('Run complete; trace persisted');
     await d.repo.saveRunTrace(runId, trace);

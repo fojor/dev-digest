@@ -21,7 +21,7 @@ import { RipgrepCodeIndex } from '../adapters/codeindex/ripgrep.js';
 import { OpenAIProvider } from '../adapters/llm/openai.js';
 import { AnthropicProvider } from '../adapters/llm/anthropic.js';
 import { OpenAIEmbedder } from '../adapters/embedder/openai.js';
-import { OpenRouterProvider } from '@devdigest/reviewer-core';
+import { OpenRouterProvider, renderProjectDoc } from '@devdigest/reviewer-core';
 import { estimateCost } from '../adapters/llm/pricing.js';
 import { PriceBook } from './price-book.js';
 import { ConfigError } from './errors.js';
@@ -48,6 +48,13 @@ import { IntentService } from '../modules/intent/application/intent.service.js';
 import { DrizzleIntentRepository } from '../modules/intent/infrastructure/intent.repository.js';
 import { LlmIntentClassifier } from '../modules/intent/infrastructure/intent-classifier.js';
 import { GitSourceReader } from '../modules/intent/infrastructure/source-reader.js';
+import { ProjectContextService } from '../modules/project-context/application/project-context.service.js';
+import {
+  DrizzleProjectContextRepository,
+  DrizzleRepoLookup,
+} from '../modules/project-context/infrastructure/project-context.repository.js';
+import { FsWorkingTreeDocs } from '../modules/project-context/infrastructure/working-tree.js';
+import { GitCommitDocs } from '../modules/project-context/infrastructure/commit-docs.js';
 import { featureModelDefaults } from '../modules/settings/domain/policies.js';
 import { resolveFeatureModel } from '../modules/settings/application/feature-models.js';
 
@@ -121,6 +128,7 @@ export class Container {
   private _tokenizer?: Tokenizer;
   private _priceBook?: PriceBook;
   private _intentService?: IntentService;
+  private _projectContextService?: ProjectContextService;
 
   constructor(
     config: AppConfig,
@@ -197,6 +205,7 @@ export class Container {
       skills: this.skillsRepo,
       countTokens: (text) => this.tokenizer.count(text),
       intent: { forReview: (workspaceId, prId) => this.intentService.forReview(workspaceId, prId) },
+      projectContext: { resolveForRun: (input) => this.projectContextService.resolveForRun(input) },
     });
     return this._reviewService;
   }
@@ -224,6 +233,26 @@ export class Container {
       logError: (event, err) => this.logger.warn({ event, ...errFields(err) }, 'intent: unawaited failure'),
     });
     return this._intentService;
+  }
+
+  /** Project Context: shared by the module's routes and review runs (reviews reads it through its own port). */
+  get projectContextService(): ProjectContextService {
+    const c = this; // the getters below read the live container
+    this._projectContextService ??= new ProjectContextService({
+      repo: new DrizzleProjectContextRepository(this.db),
+      repos: new DrizzleRepoLookup(this.db),
+      owners: {
+        agentExists: async (workspaceId, id) => (await c.agentsRepo.getById(workspaceId, id)) !== undefined,
+        skillExists: async (workspaceId, id) => (await c.skillsRepo.getById(workspaceId, id)) !== undefined,
+        enabledSkillsForAgent: async (agentId) =>
+          (await c.skillsRepo.listEnabledForAgent(agentId)).map((s) => ({ id: s.id, name: s.name })),
+      },
+      tree: new FsWorkingTreeDocs(),
+      commits: new GitCommitDocs(() => c.git),
+      countTokens: (text) => this.tokenizer.count(text),
+      renderDoc: renderProjectDoc,
+    });
+    return this._projectContextService;
   }
 
   get codeIndex(): CodeIndex {

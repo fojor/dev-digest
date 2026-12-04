@@ -273,6 +273,8 @@ export interface MockGitOptions {
   files?: Record<string, string>;
   /** Files readable via `showFile`, keyed by path (any sha). */
   showFiles?: Record<string, string>;
+  /** Kinds returned by `entryKindsAt`, keyed by path; defaults to `file` for every `showFiles` path. */
+  entryKinds?: Record<string, 'file' | 'symlink' | 'submodule' | 'dir'>;
   /** Name-only diff result (drives the incremental indexer's "changed files since X" path). */
   diffNameOnly?: string[];
   /** Override `currentHead()` so tests can simulate "sha unchanged since last index". */
@@ -330,6 +332,18 @@ export class MockGitClient implements GitClient {
       throw Object.assign(new Error('too large'), { code: 'too_large' });
     }
     return content;
+  }
+  async entryKindsAt(
+    _repo: RepoRef,
+    _sha: string,
+    paths: string[],
+  ): Promise<Record<string, 'file' | 'symlink' | 'submodule' | 'dir'>> {
+    const out: Record<string, 'file' | 'symlink' | 'submodule' | 'dir'> = {};
+    for (const p of paths) {
+      const kind = this.opts.entryKinds?.[p] ?? (this.opts.showFiles && p in this.opts.showFiles ? 'file' : undefined);
+      if (kind) out[p] = kind;
+    }
+    return out;
   }
 }
 

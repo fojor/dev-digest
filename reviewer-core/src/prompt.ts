@@ -50,6 +50,45 @@ export const SCOPE_RULE =
   'Set `scope` on every finding: `in_scope` if it concerns what this PR sets out to change, ' +
   'otherwise `out_of_scope`. Scope never changes severity or whether you report a defect.';
 
+/**
+ * Trusted instruction placed under `## Project context`: asks the reviewer to
+ * cite the document path when a finding relies on an attached document.
+ * Not part of INJECTION_GUARD — that rule stays the single injection defense.
+ */
+export const PROJECT_CONTEXT_RULE =
+  "When a finding relies on one of the project-context documents below, name that document's repository-relative path in the finding text.";
+
+/** A repository document attached as project context (path is repo-relative). */
+export interface ProjectDoc {
+  path: string;
+  text: string;
+}
+
+const LABEL_ESCAPES: Record<string, string> = {
+  '"': '&quot;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '&': '&amp;',
+};
+
+/**
+ * Wrap one project document. Unlike `wrapUntrusted`, every closing tag is
+ * neutralized in any case/spacing (`</UNTRUSTED >`), and the path label is
+ * HTML-escaped, so neither can end the block early.
+ */
+export function wrapProjectDoc(path: string, text: string): string {
+  const label = path
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/["<>&]/g, (c) => LABEL_ESCAPES[c] ?? c);
+  const safe = text.replace(/<\/\s*untrusted\s*>/gi, '<\\/untrusted>');
+  return `<untrusted source="project-context:${label}">\n${safe}\n</untrusted>`;
+}
+
+/** The exact prompt block of one project doc (used for token counting too). */
+export function renderProjectDoc(doc: ProjectDoc): string {
+  return wrapProjectDoc(doc.path, doc.text);
+}
+
 /** What a skill contributes to the prompt (name + description head the body). */
 export interface SkillBlockInput {
   name: string;
@@ -78,8 +117,8 @@ export interface PromptParts {
   skills?: string[];
   /** Relevant memory items (trusted, curated). */
   memory?: string[];
-  /** Project-context spec chunks (untrusted content). */
-  specs?: string[];
+  /** Attached project documents (untrusted content; one delimited block each). */
+  projectDocs?: ProjectDoc[];
   /**
    * Repo skeleton / map (T3): top-ranked symbols by signature, token-budgeted.
    * Untrusted (derived from repo code) — delimiter-wrapped. Rendered before
@@ -133,8 +172,8 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
       ? parts.memory.map((m) => `- ${m}`).join('\n')
       : undefined;
   const specsBlock =
-    parts.specs && parts.specs.length > 0
-      ? parts.specs.map((s, i) => wrapUntrusted(`spec-${i}`, s)).join('\n\n')
+    parts.projectDocs && parts.projectDocs.length > 0
+      ? parts.projectDocs.map(renderProjectDoc).join('\n\n')
       : undefined;
 
   const prDescription =
@@ -160,7 +199,7 @@ export function assemblePrompt(parts: PromptParts): AssembledPrompt {
   if (parts.repoMap && parts.repoMap.trim().length > 0) {
     userSections.push(`## Repo skeleton\n${wrapUntrusted('repo-map', parts.repoMap)}`);
   }
-  if (specsBlock) userSections.push(`## Project context\n${specsBlock}`);
+  if (specsBlock) userSections.push(`## Project context\n${PROJECT_CONTEXT_RULE}\n\n${specsBlock}`);
   if (parts.callers && parts.callers.trim().length > 0) {
     userSections.push(
       `## Callers of changed symbols\n${wrapUntrusted('callers', parts.callers)}`,
