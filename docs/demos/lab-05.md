@@ -150,3 +150,76 @@ for `fojor/crm` (left attached for Video 4).
 7. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/context`
    and click `PROJECT_SPEC.md`: "Used by 1 agent · 0 skills".
    Caption: На Project Context кожен документ показує, які агенти й скіли його використовують
+
+---
+
+Videos 5–6 show the Onboarding Tour (`docs/features/onboarding-generator/spec.md`). Video 5 is
+read-only, on repo `fojor/dev-digest` (repo id `12bf0f1b-d442-489c-9eb9-cde6959aa8ef`), which has a
+saved tour (659 files indexed). Video 6 generates a tour for `fojor/crm` (repo id
+`4e35c4b1-5585-4446-8b62-abd4f3953eaa`), which has none yet. Captions are in Ukrainian.
+
+Spec → steps: sidebar item, header, subtitle (AC1, AC5, V5.1–V5.2) · architecture paragraphs and
+diagram with kinds (AC8, NFR8, V5.3) · On this page scroll and highlight (AC6, V5.4) · critical
+paths (AC10, V5.5) · run locally, source file, hint, copy (AC12, AC13, V5.6–V5.7) · reading path
+(AC15, V5.8) · first tasks (AC16, V5.9) · collapse a card (AC7, V5.10) · failed earlier run and
+Try again (AC21, V6.1–V6.2) · Generating… disabled (AC4, V6.2) · outcome without a reload (AC3,
+AC28, V6.3–V6.5).
+
+## Video 5 — Onboarding Tour: find your way around an unfamiliar repo
+
+**Status:** ✅ recorded 2026-12-04 · [05-onboarding-tour.mp4](../../demo/lab-05/05-onboarding-tour.mp4) · 63 s
+
+**Preconditions:** `fojor/dev-digest` cloned and indexed, with a saved tour (generated
+2026-12-04 at commit `12a13de`, 4/4 written sections, 5 commands from `README.md`).
+**Changes data:** none (copying a command only writes to the clipboard).
+**Not filmed:** **Open** (it leaves for GitHub in a new tab); **Regenerate** (Video 6 shows a
+generation).
+
+1. Open `/repos/12bf0f1b-d442-489c-9eb9-cde6959aa8ef/onboarding`. The sidebar shows
+   **Onboarding Tour** active between **Pull Requests** and **Project Context**.
+   Caption: Onboarding Tour — карта незнайомого репозиторію замість годин блукання по коду
+2. Hold on the header: "Onboarding for dev-digest", "Generated from index of 659 files · last
+   refreshed …", **Regenerate**.
+   Caption: Тур побудований з індексу DevDigest і збережений — відкривається без нового виклику LLM
+3. Hold on **Architecture overview**: paragraphs with paths in code style, then the diagram
+   (code components in blue, external services such as Postgres and LLM Provider dashed green).
+   Caption: Головні частини системи і як вони пов'язані — кожен шлях реально існує в репозиторії
+4. Click **Critical paths** in **On this page**. The page scrolls; the item is highlighted.
+   Caption: Зміст ліворуч веде до будь-якого розділу і показує, де ви зараз
+5. Hold on the rows: file icon, path — reason, **Open**.
+   Caption: Файли, які варто знати першими, — і чому; Open веде на GitHub саме на коміт туру
+6. Click **How to run locally**. Hold on the hint "Commands are copied from the repository…"
+   and the numbered commands, each "from README.md".
+   Caption: Команди взяті з самого репозиторію, з указаним джерелом — нічого не вигадано
+7. Click the copy button of command 1. It shows "Copied".
+   Caption: Один клік — і команда в буфері, без номера і зайвих пробілів
+8. Click **Guided reading path**. Hold on the numbered files with a "why read it" line each.
+   Caption: Порядок читання: від README до ключових модулів, з поясненням до кожного файлу
+9. Click **First tasks**. Hold on the four fixed items.
+   Caption: І чекліст першого дня — однаковий для кожного репозиторію
+10. Click the **How to run locally** card header: the card collapses. Click it again: it opens.
+    Caption: Розділи згортаються, щоб лишити на екрані тільки потрібне
+
+## Video 6 — The first tour of a repo, generated in one click
+
+**Status:** ✅ recorded 2026-12-04 · [06-first-tour.mp4](../../demo/lab-05/06-first-tour.mp4) · 32 s
+
+**Preconditions:** `fojor/crm` cloned and indexed, no saved tour, and its last generation failed
+as `interrupted` (a dev server restart on 2026-12-04), so the page shows the error with
+**Try again** above the empty state. An OpenRouter key is set for the **Onboarding Tour** model.
+**Changes data:** one generation for `fojor/crm` (one LLM call, ~20 s), which saves its tour.
+**Not filmed:** the automatic generation after a new repo's first index (needs adding a repo);
+the changed-since banner (needs a newer indexed commit); the no-key and not-ready states.
+
+1. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/onboarding`. Hold on "Couldn't generate the
+   onboarding tour: The generation was interrupted by a server restart." with **Try again**, and
+   the empty state with **Generate onboarding tour** below it.
+   Caption: Невдала генерація не зникає мовчки — сторінка пояснює, що сталося
+2. Click **Try again** **(changes data)**. The button turns into a disabled **Generating…**.
+   Caption: Одна дія — і DevDigest збирає факти з індексу та робить один запит до моделі
+3. *(off camera)* Wait for the tour (about 20 s; limit 120 s).
+4. The tour appears without a reload: "Onboarding for crm", "last refreshed just now".
+   Caption: Готово без перезавантаження: тур з'являється, щойно генерація завершилась
+5. Hold on **Architecture overview** with its diagram, then click **How to run locally** in
+   **On this page**.
+   Caption: П'ять розділів — і кожен шлях та команда перевірені проти репозиторію
