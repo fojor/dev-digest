@@ -223,3 +223,50 @@ the changed-since banner (needs a newer indexed commit); the no-key and not-read
 5. Hold on **Architecture overview** with its diagram, then click **How to run locally** in
    **On this page**.
    Caption: П'ять розділів — і кожен шлях та команда перевірені проти репозиторію
+
+## Video 7 — PR Brief: why this PR exists, what is risky, where to start
+
+**Status:** ✅ recorded 2026-12-05 · [07-pr-brief.mp4](../../demo/lab-05/07-pr-brief.mp4) · 84 s
+
+Homework "PR Why + Risk Brief" (`docs/features/pr-brief/design/assignment.md`): shows P1.1–P1.6 and
+the P2/P3 items visible in the UI.
+
+**Preconditions:** `fojor/crm` PR **#3 "chore: test change to check the PR flow"** has no brief and
+is not eligible for an automatic generation, so its Overview shows **Generate brief**. PR **#2
+"Autopilot setup, Sentry, and landing updates (Checkbox, pricing)"** has a stored brief for its
+head commit `0474c46` (model `openai/gpt-4.1`, 5 risk areas, 5 review focus items, "missing: Linked
+issue") and finished review runs (latest: Approve, score 100). The **Risk Brief** feature model
+points at a provider with a key (Settings → feature models: OpenRouter `openai/gpt-4.1`).
+**Changes data:** none.
+**Not filmed:** **Generate brief** / **Regenerate brief** being pressed (the user asked to show the
+blocks only; the buttons are shown); the skeleton and "Generating…" (only during a generation);
+"File not in this PR's diff" (every path of this brief is in the diff); the hidden state without a
+key and the outdated marker. **Note:** spec.md, plan.md and the plan-verifier report (P1.7,
+script step 5) live in the repo — show them in the PR description, not in the app.
+
+1. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/pulls/3`. The Overview tab shows the **PR Brief**
+   block with the hint and **Generate brief**, above **PR Intent** and **Blast radius**.
+   Caption: Поки брифу немає — блок PR Brief пропонує його згенерувати одним кліком
+2. Open `/repos/4e35c4b1-5585-4446-8b62-abd4f3953eaa/pulls/2`. The **PR Brief** block shows the
+   verdict banner (Approve, 100) and the three-sentence summary.
+   Caption: Готовий бриф: вердикт останнього рев'ю і коротко — що робить PR і навіщо
+3. Hold on the **Based on** line: model, commit, used facts, "missing: Linked issue".
+   Caption: Модель отримує готові факти, не код diff, — і бриф чесно каже, яких даних бракувало
+4. Scroll to **PR Intent** and **Blast radius** side by side.
+   Caption: Intent і Blast radius — поруч, як джерела, з яких зібраний бриф
+5. Scroll to **Risk areas**: five risks, High → Low, each with a title, severity and file paths.
+   Caption: Ризики з назвою, рівнем і файлами — шляхи тільки з PR або карти Blast radius
+6. Click **Show explanation** on "Autopilot API and DB Migration". The explanation opens.
+   Caption: Пояснення ризику розгортається на місці
+7. Click the path `packages/db/drizzle/0004_aromatic_taskmaster.sql` under "Autopilot API and DB
+   Migration". **Files changed** opens on that file.
+   Caption: Шлях у ризику веде прямо до файла в diff
+8. Click the **Overview** tab. Scroll to **Review focus — read these
+   first**: five `file:line` items with a reason each.
+   Caption: Review focus — з чого почати рев'ю і чому, у порядку читання
+9. Click `apps/dashboard/src/components/settings/AutopilotCard.tsx:1`. **Files changed** opens on
+   that file, scrolled to the line, which is highlighted for a few seconds.
+   Caption: Клік — і Files changed відкритий на цьому файлі й рядку, з підсвіткою
+10. Click the **Overview** tab, then reload the page. The brief is there at once, with **Regenerate
+    brief** in the block header.
+    Caption: Після перезавантаження бриф одразу на місці — з кешу, без нової генерації
