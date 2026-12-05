@@ -28,7 +28,8 @@ rounds; fixes by a new implementer in `Mode: fix`) → plan-verifier once at the
 `--docs`; it keeps a run log in `docs/features/<slug>/run.md`. spec-creator and implementation-planner are run
 by hand before it; test-writer is on hold. After the run, **`/workflow-retro <slug>`**
 ([skill](../skills/workflow-retro/SKILL.md)) measures what the agents spent and where they struggled, from the
-session transcripts, and writes `docs/features/<slug>/retro.md` with recommendations for the agents. The diagram below is the full set, including the agents it skips.
+session transcripts and what was found after the run, writes `docs/features/<slug>/retro.md`, applies the
+proposals you pick to these agents, their hooks and skills, and logs the run in `docs/features/retros.md`. The diagram below is the full set, including the agents it skips.
 
 ```
 task ──► spec-creator ──► docs/features/<slug>/spec.md (requirements)
