@@ -3,7 +3,7 @@
  *
  * Exports (Zod schemas + inferred TS types):
  *  - contracts/findings   Review, Finding, Severity, Verdict, FindingAction, trifecta
- *  - contracts/brief      Intent, BlastRadius, Risks, PrHistory, SmartDiff, PrBrief
+ *  - contracts/brief      Intent, BlastRadius, Risks, PrHistory, SmartDiff, PrBrief, PrBriefResponse, ReviewFocusItem, Brief* enums
  *  - contracts/knowledge  Conformance, EvalRun/EvalCase, MemoryItem,
  *                         Skill/CommunitySkill, ConventionCandidate, Agent
  *  - contracts/onboarding OnboardingView, OnboardingTour (+ section/diagram DTOs)

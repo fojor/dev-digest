@@ -1,15 +1,72 @@
 {
+  "title": "PR Brief",
   "block": {
     "intent": "Intent",
     "blast": "Blast radius",
-    "risks": "Risks",
-    "history": "PR history"
+    "risks": "Risk areas",
+    "history": "PR history",
+    "focus": "Review focus — read these first"
+  },
+  "empty": {
+    "hint": "Generate a brief to see what this PR does, its risk areas and where to start reviewing."
+  },
+  "actions": {
+    "generate": "Generate brief",
+    "regenerate": "Regenerate brief",
+    "generating": "Generating…",
+    "retry": "Retry"
   },
   "noRisks": "No notable risks flagged.",
+  "noFocus": "No review focus items for this PR.",
   "noHistory": "No prior PRs overlap these files.",
   "overlap": "{count} overlap",
-  "unavailable": "Brief not available yet.",
-  "unavailableHint": "Run a review or open the PR to compute it.",
+  "status": {
+    "regenerating": "Regenerating for new commit {sha}…"
+  },
+  "outdated": "Outdated — generated for {sha} · the PR has new commits",
+  "error": "Couldn't generate the brief: {reason}",
+  "errors": {
+    "no_api_key": "no API key is configured for the selected model",
+    "provider_error": "the model provider returned an error",
+    "timeout": "the request took too long",
+    "invalid_answer": "the model's answer could not be used",
+    "budget_exceeded": "the PR facts are too large to send",
+    "rate_limited": "too many requests, try again in a minute",
+    "unknown": "unknown error"
+  },
+  "generatedWithout": "Generated without: {facts}",
+  "facts": {
+    "pr_title": "PR title",
+    "pr_description": "PR description",
+    "intent": "Intent",
+    "blast_radius": "Blast radius",
+    "changed_files": "Changed files",
+    "changed_line_ranges": "Changed line ranges",
+    "linked_issue": "Linked issue",
+    "project_context": "Project Context"
+  },
+  "basedOn": {
+    "label": "Based on",
+    "model": "model {model}",
+    "generatedAt": "generated {date}",
+    "commit": "commit {sha}",
+    "used": "used: {facts}",
+    "missing": "missing: {facts}",
+    "shortened": "shortened: {facts}",
+    "intentEarlier": "Intent from an earlier commit",
+    "removed": "{count, plural, one {# item} other {# items}} removed or not matching the diff"
+  },
+  "severity": {
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "notInDiff": "File not in this PR's diff",
+  "risk": {
+    "expand": "Show explanation",
+    "collapse": "Hide explanation"
+  },
+  "skeletonLabel": "Generating the brief",
   "why": {
     "title": "git-why",
     "blame": "blame",

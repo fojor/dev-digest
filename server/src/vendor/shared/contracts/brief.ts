@@ -156,11 +156,88 @@ export const SmartDiff = z.object({
 });
 export type SmartDiff = z.infer<typeof SmartDiff>;
 
-// ---- Composed PR Brief (pr_brief.json) ----
+// ---- PR Brief (PR Why + Risk Brief) ----
+/** One place to start reading: a changed file, a new-side line and a one-sentence reason. */
+export const ReviewFocusItem = z.object({
+  file: z.string(),
+  line: z.number().int(),
+  reason: z.string(),
+});
+export type ReviewFocusItem = z.infer<typeof ReviewFocusItem>;
+
+/** Facts the brief can be built from (used / missing / shortened lists in provenance). */
+export const BriefFact = z.enum([
+  'pr_title',
+  'pr_description',
+  'intent',
+  'blast_radius',
+  'changed_files',
+  'changed_line_ranges',
+  'linked_issue',
+  'project_context',
+]);
+export type BriefFact = z.infer<typeof BriefFact>;
+
+/** What started a generation: the user's button or the automatic run on Overview open. */
+export const BriefTrigger = z.enum(['user', 'auto']);
+export type BriefTrigger = z.infer<typeof BriefTrigger>;
+
+/** Reason code of a failed generation; only the code is stored and shown, never provider text. */
+export const BriefFailureReason = z.enum([
+  'no_api_key',
+  'provider_error',
+  'timeout',
+  'invalid_answer',
+  'budget_exceeded',
+]);
+export type BriefFailureReason = z.infer<typeof BriefFailureReason>;
+
+/** Where a stored brief came from: the "Based on" line of the UI. */
+export const BriefProvenance = z.object({
+  head_sha: z.string(),
+  trigger: BriefTrigger,
+  generated_at: z.string(),
+  provider: z.string(),
+  model: z.string(),
+  facts_used: z.array(BriefFact),
+  facts_missing: z.array(BriefFact),
+  facts_shortened: z.array(BriefFact),
+  intent_from_earlier_commit: z.boolean(),
+  omitted_files: z.number().int(),
+  removed_items: z.number().int(),
+});
+export type BriefProvenance = z.infer<typeof BriefProvenance>;
+
+// ---- Composed PR Brief (stored in pr_brief.json `brief`) ----
 export const PrBrief = z.object({
-  intent: Intent,
-  blast: BlastRadius,
-  risks: Risks,
-  history: PrHistory,
+  summary: z.string(),
+  risks: z.array(Risk),
+  review_focus: z.array(ReviewFocusItem),
+  provenance: BriefProvenance,
 });
 export type PrBrief = z.infer<typeof PrBrief>;
+
+/** `GET` / `POST /pulls/:id/brief` response. */
+export const PrBriefResponse = z.object({
+  pr_id: z.string(),
+  /** Current head commit of the PR. */
+  head_sha: z.string(),
+  brief: PrBrief.nullable(),
+  generating: z.object({ trigger: BriefTrigger, head_sha: z.string() }).nullable(),
+  auto_eligible: z.boolean(),
+  /** An API key is configured for the provider of the workspace's Risk Brief model (Settings choice, else the default). Never the key itself. */
+  model_key_configured: z.boolean(),
+  last_failure: z
+    .object({
+      reason: BriefFailureReason,
+      trigger: BriefTrigger,
+      head_sha: z.string(),
+      at: z.string(),
+    })
+    .nullable(),
+});
+export type PrBriefResponse = z.infer<typeof PrBriefResponse>;
+
+/** `POST /pulls/:id/brief` body. */
+export const GenerateBriefBody = z.object({ trigger: BriefTrigger });
+export type GenerateBriefBody = z.infer<typeof GenerateBriefBody>;

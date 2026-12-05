@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { agentQueries } from "./agents";
 import { blastQueries } from "./blast";
+import { briefQueries } from "./brief";
 import { coreQueries } from "./core";
 import { projectContextQueries } from "./project-context";
 import { repoIntelQueries } from "./repo-intel";
@@ -40,6 +41,10 @@ describe("query key factories keep the legacy key literals", () => {
   it("blast", () => {
     expect(blastQueries.forPull("p1").queryKey).toEqual(["pr-blast", "p1"]);
     expect(blastQueries.history("p1").queryKey).toEqual(["pr-history", "p1"]);
+  });
+
+  it("brief", () => {
+    expect(briefQueries.forPull("p1").queryKey).toEqual(["pr-brief", "p1"]);
   });
 
   it("project-context", () => {

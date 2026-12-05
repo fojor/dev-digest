@@ -12,12 +12,15 @@ import type { DiffFindingsApi } from "../findings";
 import { s } from "../styles";
 import { FileCard } from "../FileCard";
 import { fileKeys } from "../helpers";
+import type { DiffFocus } from "../types";
 
 export function DiffViewer({
   files,
   commenting,
   findings,
   defaultCollapsed,
+  focus,
+  onFocusApplied,
 }: {
   files: PrFile[];
   commenting?: DiffCommentApi;
@@ -25,6 +28,10 @@ export function DiffViewer({
   findings?: DiffFindingsApi;
   /** Start every file card collapsed (overrides the auto-expand size rule). */
   defaultCollapsed?: boolean;
+  /** Open this file, scroll to it (and to a line) and highlight the line; applies to the matching file only. */
+  focus?: DiffFocus;
+  /** Called once the focused file card has applied the focus. */
+  onFocusApplied?: () => void;
 }) {
   const t = useTranslations("shell");
   if (!files || files.length === 0) {
@@ -40,6 +47,8 @@ export function DiffViewer({
           commenting={commenting}
           findings={findings}
           defaultCollapsed={defaultCollapsed}
+          focus={focus && focus.path === f.path ? focus : undefined}
+          onFocusApplied={focus && focus.path === f.path ? onFocusApplied : undefined}
         />
       ))}
     </div>

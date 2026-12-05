@@ -24,6 +24,8 @@ export const s = {
   // keeps the collapsed row height instead of stretching with it.
   intentCell: { display: "grid", minWidth: 0 } satisfies CSSProperties,
   intentCellTop: { display: "grid", minWidth: 0, alignSelf: "start", minHeight: BLAST_MIN_HEIGHT } satisfies CSSProperties,
+  // Left grid cell: the Intent card with the Risk areas card under it.
+  leftColumn: { display: "flex", flexDirection: "column", gap: 16, minWidth: 0 } satisfies CSSProperties,
   descriptionBox: {
     border: "1px solid var(--border)",
     borderRadius: 8,

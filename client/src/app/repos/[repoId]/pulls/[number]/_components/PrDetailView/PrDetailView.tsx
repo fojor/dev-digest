@@ -16,6 +16,7 @@ import { OverviewTab } from "../OverviewTab";
 import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
 import { useElementHeight } from "./hooks/useElementHeight";
+import { fileFocusUrl, parseFocusParams, withoutFocus } from "./helpers";
 import RunTraceDrawer from "../RunTraceDrawer";
 import { usePullDetail, usePulls } from "@/lib/hooks";
 import { useQueryClient } from "@tanstack/react-query";
@@ -77,7 +78,20 @@ export function PrDetailView() {
     else sp.set(key, val);
     router.replace(`/repos/${repoId}/pulls/${number}${sp.toString() ? `?${sp.toString()}` : ""}`);
   };
-  const setTab = (next: string) => setParam("tab", next);
+  // Switching tabs drops a pending file/line deep link.
+  const setTab = (next: string) => {
+    const sp = new URLSearchParams(withoutFocus(search.toString()));
+    sp.set("tab", next);
+    router.replace(`/repos/${repoId}/pulls/${number}?${sp.toString()}`);
+  };
+  // Overview → Files changed on a file (push, so Back returns to Overview).
+  const openFile = (path: string, line: number | null) => router.push(fileFocusUrl(repoId, number, path, line));
+  const focusTarget = parseFocusParams(search.toString(), pr?.files.map((f) => f.path) ?? []);
+  // Once Files changed has used the deep link, drop file/line (a reload must not re-scroll).
+  const clearFocus = () => {
+    const rest = withoutFocus(search.toString());
+    router.replace(`/repos/${repoId}/pulls/${number}${rest ? `?${rest}` : ""}`);
+  };
 
   // Reviews come newest-first; each is its own run (grouped into accordions).
   const runs = reviews ?? [];
@@ -154,6 +168,9 @@ export function PrDetailView() {
             repoId={repoId}
             repoFullName={repoFullName}
             headSha={pr.head_sha}
+            changedPaths={pr.files.map((f) => f.path)}
+            onOpenFile={openFile}
+            reviews={reviews}
           />
         )}
 
@@ -193,6 +210,8 @@ export function PrDetailView() {
             repoFullName={repoFullName}
             headSha={pr.head_sha}
             stickyTop={headerHeight}
+            focus={focusTarget}
+            onFocusApplied={clearFocus}
           />
         )}
       </div>

@@ -1,5 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { fileKeys, lineKeys, parsePatch, type Line } from "./helpers";
+import { fileKeys, focusLineIndex, lineKeys, parsePatch, type Line } from "./helpers";
+
+describe("focusLineIndex", () => {
+  const lines = parsePatch(["@@ -1,2 +1,2 @@", " same", "-old", "+new"].join("\n"));
+
+  it("finds a new-side line (context and added)", () => {
+    expect(focusLineIndex(lines, 1)).toBe(1);
+    expect(focusLineIndex(lines, 2)).toBe(3);
+  });
+
+  it("is null for a deleted-only, absent or missing line", () => {
+    expect(focusLineIndex(lines, 3)).toBeNull();
+    expect(focusLineIndex(lines, 99)).toBeNull();
+    expect(focusLineIndex(lines, null)).toBeNull();
+  });
+});
 
 describe("lineKeys", () => {
   it("keys add/del/ctx lines by their numbers and hunks by their text", () => {

@@ -21,7 +21,7 @@ import { RipgrepCodeIndex } from '../adapters/codeindex/ripgrep.js';
 import { OpenAIProvider } from '../adapters/llm/openai.js';
 import { AnthropicProvider } from '../adapters/llm/anthropic.js';
 import { OpenAIEmbedder } from '../adapters/embedder/openai.js';
-import { OpenRouterProvider, renderProjectDoc } from '@devdigest/reviewer-core';
+import { OpenRouterProvider, renderProjectDoc, toJsonSchema } from '@devdigest/reviewer-core';
 import { estimateCost } from '../adapters/llm/pricing.js';
 import { PriceBook } from './price-book.js';
 import { ConfigError } from './errors.js';
@@ -55,6 +55,14 @@ import {
 } from '../modules/project-context/infrastructure/project-context.repository.js';
 import { FsWorkingTreeDocs } from '../modules/project-context/infrastructure/working-tree.js';
 import { GitCommitDocs } from '../modules/project-context/infrastructure/commit-docs.js';
+import { BlastService } from '../modules/blast/application/blast.service.js';
+import { DrizzleBlastRepository } from '../modules/blast/infrastructure/blast.repository.js';
+import { BriefService } from '../modules/brief/application/brief.service.js';
+import { DrizzleBriefRepository } from '../modules/brief/infrastructure/brief.repository.js';
+import { LlmBriefGenerator } from '../modules/brief/infrastructure/brief-generator.js';
+import { GitHubLinkedIssueReader } from '../modules/brief/infrastructure/linked-issue-reader.js';
+import { BRIEF_ANSWER_SCHEMA_NAME, BriefAnswer } from '../modules/brief/infrastructure/brief-answer.schema.js';
+import { extractReferences } from '../modules/intent/domain/links.js';
 import { SECRET_KEY_BY_PROVIDER, featureModelDefaults } from '../modules/settings/domain/policies.js';
 import { InProcessIndexEvents } from './index-events.js';
 import type { IndexEvents } from '../modules/_shared/domain/index-events.js';
@@ -132,6 +140,8 @@ export class Container {
   private _indexEvents?: IndexEvents;
   private _intentService?: IntentService;
   private _projectContextService?: ProjectContextService;
+  private _blastService?: BlastService;
+  private _briefService?: BriefService;
 
   constructor(
     config: AppConfig,
@@ -256,6 +266,107 @@ export class Container {
       renderDoc: renderProjectDoc,
     });
     return this._projectContextService;
+  }
+
+  /** Blast radius read model: shared by the blast routes and the PR brief. */
+  get blastService(): BlastService {
+    const c = this; // the repo-intel facade may be overridden after construction
+    this._blastService ??= new BlastService({
+      repo: new DrizzleBlastRepository(this.db),
+      index: {
+        state: (repoId) => c.repoIntel.getIndexState(repoId),
+        blast: (repoId, files) => c.repoIntel.getBlastRadius(repoId, files),
+      },
+      enabled: this.config.repoIntelEnabled,
+      log: (line) => this.logger.info({ blastRead: line }, 'blast radius read from repo-intel index'),
+    });
+    return this._blastService;
+  }
+
+  /** PR Brief: reads intent, blast, Smart Diff and Project Context through narrow ports (no cross-module imports). */
+  get briefService(): BriefService {
+    const c = this; // the getters below read the live container
+    this._briefService ??= new BriefService({
+      repo: new DrizzleBriefRepository(this.db),
+      intent: {
+        forPull: async (workspaceId, prId) => {
+          const { intent } = await c.intentService.get(workspaceId, prId);
+          return intent && intent.status === 'ok'
+            ? {
+                summary: intent.summary,
+                inScope: intent.inScope,
+                outOfScope: intent.outOfScope,
+                headSha: intent.headSha,
+                status: intent.status,
+              }
+            : null;
+        },
+      },
+      blast: {
+        forPull: async (workspaceId, prId) => {
+          const v = await c.blastService.forPull(workspaceId, prId);
+          return {
+            summary: v.summary,
+            degraded: v.degraded,
+            reason: v.reason,
+            callerFiles: v.downstream.flatMap((g) => g.callers.map((k) => k.file)),
+            symbolFiles: v.changedSymbols.map((s) => s.file),
+            changedSymbolCount: v.changedSymbols.length,
+            callerCount: v.stats.callers,
+          };
+        },
+      },
+      diff: {
+        forPull: async (workspaceId, prId) =>
+          (await c.reviewService.smartDiff(workspaceId, prId)).groups.flatMap((g) =>
+            g.files.map((f) => ({ path: f.path, additions: f.additions, deletions: f.deletions, role: g.role })),
+          ),
+      },
+      context: {
+        enabledAgents: async (workspaceId) =>
+          (await c.agentsRepo.listEnabled(workspaceId)).map((a) => ({ id: a.id, name: a.name })),
+        docsForAgent: async (input) =>
+          (await c.projectContextService.resolveForRun(input)).docs.map((d) => ({ path: d.path, text: d.text })),
+      },
+      issues: new GitHubLinkedIssueReader({
+        github: () => c.github(),
+        issueRefs: (body, repo) =>
+          extractReferences(body, repo).flatMap((r) =>
+            r.type === 'issue'
+              ? [{ owner: r.owner, name: r.name, number: r.number, relation: r.relation }]
+              : [],
+          ),
+      }),
+      generator: new LlmBriefGenerator({
+        resolveModel: (workspaceId) => c.featureModel(workspaceId, 'risk_brief'),
+        llmFor: (provider) => c.llm(provider),
+        logError: (event, err) => this.logBriefError(event, err),
+      }),
+      model: {
+        status: async (workspaceId) => {
+          const m = await c.featureModel(workspaceId, 'risk_brief');
+          return { provider: m.provider, model: m.model, keyConfigured: await c.hasLlmKey(m.provider) };
+        },
+      },
+      answerSchemaJson: JSON.stringify(toJsonSchema(BriefAnswer, BRIEF_ANSWER_SCHEMA_NAME)),
+      countTokens: (text) => this.tokenizer.count(text),
+      log: (line) => this.logger.info({ briefRun: line }, 'pr brief generation'),
+      logError: (event, err) => this.logBriefError(event, err),
+    });
+    return this._briefService;
+  }
+
+  /** Unawaited brief failures: error name and code only, never the message (it may carry provider text). */
+  private logBriefError(event: string, err: unknown): void {
+    const e = err as { name?: unknown; code?: unknown } | null;
+    this.logger.warn(
+      {
+        event,
+        errorName: typeof e?.name === 'string' ? e.name : undefined,
+        errorCode: typeof e?.code === 'string' ? e.code : undefined,
+      },
+      'brief: unawaited failure',
+    );
   }
 
   get codeIndex(): CodeIndex {

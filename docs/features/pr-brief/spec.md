@@ -1,10 +1,10 @@
 # Spec: PR Brief (PR Why + Risk Brief)
 
 Spec ID: pr-brief
-Status: approved
-Approved: 2026-12-05 — "Затвердити" (revision with AC36 after plan review M2)
+Status: approved — revision 3
+Approved: 2026-12-05 — "Approve rev 3"
 Supersedes: —
-Date: 2026-12-05 · Packages: client, server · Author: spec-creator (with user answers, 2026-12-05: OQ1, OQ2, OQ5 chosen; OQ3–OQ14 recommendations accepted)
+Date: 2026-12-05 (revision 3: block hidden without an API key for the Risk Brief model; run feedback S4.change recorded — AC37–AC41, NFR12, E31–E38) · Packages: client, server · Author: spec-creator (with user answers, 2026-12-05: OQ1, OQ2, OQ5 chosen; OQ3–OQ14 recommendations accepted; change request 2026-12-05; OQ16–OQ19 chosen)
 
 ## Problem and user
 A **reviewer** often opens someone else's pull request "cold": they do not know why the change exists,
@@ -33,6 +33,9 @@ feature uses it.
 5. Each generation is exactly one model request of the **Risk Brief** model (plus at most 1 re-ask on an
    invalid answer), fed only pre-computed facts within an input budget of 8,000 tokens and never diff hunk
    bodies (P2).
+6. While no API key is configured for the provider of the Risk Brief model, the PR page shows no PR Brief
+   block and the feature makes 0 model calls; the block comes back, with any stored brief, once a key is
+   configured (P1; change request 2026-12-05).
 
 **Non-goals**
 - Reading diff hunk bodies or file contents (other than attached Project Context documents) for the brief —
@@ -49,30 +52,50 @@ feature uses it.
   note, plan-verifier report, demo video, workflow-retro, cost report) — they are checked on the PR, not
   in the product.
 - Splitting the P3 items into a separate spec — kept in this one (user answer 2026-12-05, OQ13).
+- A placeholder, hint or link on the PR page in place of the hidden block ("PR Brief needs an API key") —
+  the user asked that the block not be shown at all; Settings → API Keys and feature models already show
+  what is configured (change request 2026-12-05; user answer 2026-12-05, OQ19 "Nothing").
+- Hiding any other feature of the PR page when its model has no key — this change covers the PR Brief only.
 - API, contracts, storage, caching mechanics and wiring → implementation-planner.
 
 ## User stories
 - **US1** — As a reviewer, I want a PR Brief block on the Overview tab that I can generate with one button,
   so that I understand what the PR does and why before reading code. → AC1–AC4, AC9, AC21, AC22, AC28,
-  AC29, AC31
+  AC29, AC31, AC40
 - **US2** — As a reviewer, I want concrete risk areas, each tied to a file and coloured by severity, so that
   I know what could go wrong and where. → AC11, AC15, AC25, AC26, AC27
 - **US3** — As a reviewer, I want an ordered review focus list of file:line items with a reason that takes
   me to the code in one click, so that I know where to start. → AC12, AC15, AC16, AC17, AC27, AC30, AC35, AC36
 - **US4** — As a reviewer, I want the brief to stay available on reload, to be refreshable, and to follow
   the PR when new commits arrive, so that I neither pay twice nor read a stale brief unknowingly.
-  → AC18–AC22, AC31–AC34
+  → AC18–AC22, AC31–AC34, AC40
 - **US5** — As a reviewer, I want to trust what the brief says: no invented files, a clear list of the data
   it was based on and what was missing or shortened, so that I can judge how far to rely on it.
-  → AC5–AC10, AC13, AC14, AC23
+  → AC5–AC10, AC13, AC14, AC23, NFR12
 - **US6** — As a reviewer, I want the latest review's verdict and PR score next to the brief summary, so that
   I see the review outcome and the brief in one place. → AC24
+- **US7** — As a reviewer in a workspace with no API key for the Risk Brief model's provider, I want the PR
+  page to show no PR Brief block, and to get it back as soon as I configure a key, so that the page has no
+  controls that can only fail and no paid call starts by itself. → AC37, AC38, AC39, AC41, NFR12
 
 ## Workflow
 
 ```mermaid
 flowchart TD
-  A[Reviewer opens the PR Overview tab] --> B{Brief stored for this PR?}
+  A[Reviewer opens or reloads the PR Overview tab] --> K{"Key status known? — AC41"}
+  K -- "not yet / cannot be determined" --> H
+  K -- yes --> B{"API key for the provider of the Risk Brief model? — AC37"}
+  B -- no --> H["No PR Brief block, nothing in its place; no generation, no model call — AC37, AC38"]
+  B -- yes --> S["PR Brief block in the state its stored brief gives — AC1, AC2, AC18, AC20, AC34"]
+  H -.->|"user configures a key or picks another Risk Brief model in Settings, then opens the PR again — AC39"| A
+  S -- "key removed later; Generate / Retry pressed in that open tab" --> F["'Couldn't generate the brief: no API key…', 0 model requests — AC22, NFR12, E31"]
+```
+Whether the PR Brief block is shown at all, decided on every open or reload of the Overview tab (US7;
+AC1, AC37–AC39, AC41, NFR12, E31). Everything in the diagrams below happens only on the "yes" branch.
+
+```mermaid
+flowchart TD
+  A[Reviewer opens the PR Overview tab, block shown] --> B{Brief stored for this PR?}
   B -- no --> C["Empty block with 'Generate brief' — AC2"]
   C -- press --> G["Generating… (one model request) — AC3, AC21, AC28, AC31"]
   B -- yes --> D{Built for the current head commit?}
@@ -98,7 +121,8 @@ stateDiagram-v2
   [*] --> NoBrief
   NoBrief --> Generating : Generate brief (AC3)
   Generating --> UpToDate : valid answer stored (AC13, AC14)
-  Generating --> NoBrief : failure, nothing stored before (AC22)
+  Generating --> FailedNoBrief : failure, nothing stored before (AC22, AC40)
+  FailedNoBrief --> Generating : Generate brief or Retry pressed (AC3, AC40)
   UpToDate --> BehindHead : new head commit synced
   BehindHead --> AutoRegenerating : Overview opened (AC20, AC32)
   AutoRegenerating --> UpToDate : new brief stored
@@ -109,9 +133,11 @@ stateDiagram-v2
   Regenerating --> UpToDate : new brief stored, or failure on an up-to-date brief (AC19, AC22)
   Regenerating --> Outdated : failure on an older-commit brief (AC22, AC34)
 ```
-States of one PR's brief (US4; AC3, AC13, AC14, AC19, AC20, AC22, AC32–AC34). A failure never deletes a
-stored brief; at most one automatic generation runs per head commit (AC33). While in BehindHead or Outdated
-and no generation runs, the block shows the Outdated marker (AC34).
+States of one PR's brief (US4; AC3, AC13, AC14, AC19, AC20, AC22, AC32–AC34, AC40). A failure never deletes a
+stored brief; a failure with no stored brief is kept so its message survives a reload (AC40); at most one
+automatic generation runs per head commit (AC33). While in BehindHead or Outdated and no generation runs,
+the block shows the Outdated marker (AC34). While the block is hidden (AC37) no transition is triggered by
+opening the Overview tab (AC38); the state is kept and shown again when the block comes back (AC39).
 
 ```mermaid
 sequenceDiagram
@@ -138,11 +164,14 @@ AC13, AC14, AC18, AC20, AC23). The wiring is implementation-planner's.
 ## Acceptance criteria (EARS)
 Priority tags follow the assignment: **P1** blocks acceptance, **P2** recommended, **P3** nice-to-have.
 "Brief" below always means the PR Brief of the PR whose page is open. "Generation" means one attempt to
-produce a brief, whether started by the user or automatically (AC20).
+produce a brief, whether started by the user or automatically (AC20). "The Risk Brief model" means the
+provider and model selected for **Risk Brief** in Settings, or that feature's default when none is selected
+(AC10). "An API key is configured" for a provider means Settings → API Keys shows that provider as
+Configured. Every AC about what the PR Brief block shows applies only while the block is shown (AC1, AC37).
 
 | ID | Pattern | Requirement | Story | Source |
 |----|---------|-------------|-------|--------|
-| AC1 | ubiquitous | **[P1]** The PR Overview tab shall show a block titled **PR Brief** above the Intent and Blast radius cards. | US1 | assignment P1.1; design overview |
+| AC1 | optional feature | **[P1]** WHERE an API key is configured for the provider of the Risk Brief model, the PR Overview tab shall show a block titled **PR Brief** above the Intent and Blast radius cards. | US1, US7 | assignment P1.1; design overview; revision 3: condition added by change request 2026-12-05 (→ AC37) |
 | AC2 | state-driven | **[P1]** WHILE no brief with a summary, Risk areas, Review focus and head commit is stored for the PR, the PR Brief block shall show the button **Generate brief** and the hint "Generate a brief to see what this PR does, its risk areas and where to start reviewing." | US1 | assignment P1.1; `client/messages/en/brief.json` (existing hint "Run a review or open the PR to compute it." does not fit this flow) |
 | AC3 | event-driven | **[P1]** WHEN the user presses **Generate brief**, the system shall generate a brief for the PR's current head commit and show it in the PR Brief block in place of the button. | US1 | assignment P1.2 |
 | AC4 | ubiquitous | **[P1]** A shown brief shall contain a summary of at most 3 sentences saying what the PR does and why, a **Risk areas** list and a **Review focus — read these first** list, with the existing Intent and Blast radius cards shown beside them on the same tab. | US1 | assignment P1.2; design overview |
@@ -155,15 +184,15 @@ produce a brief, whether started by the user or automatically (AC20).
 | AC11 | ubiquitous | **[P1]** Each item in **Risk areas** shall show its title, its severity (high, medium or low) as an icon colour plus a text or accessible label, and at least one file path, in a list of at most 5 items ordered high → medium → low that keeps the model's order within a severity. | US2 | assignment P1.3; design overview; user answer 2026-12-05 (OQ7 accepted) |
 | AC12 | ubiquitous | **[P1]** Each item in **Review focus — read these first** shall show `file:line` and a one-sentence reason, in the reading order given by the model, with at most 5 items and each file:line listed at most once. | US3 | assignment P1.3; design overview; user answer 2026-12-05 (OQ7 accepted) |
 | AC13 | ubiquitous | **[P1]** Before a brief is stored, the system shall remove every risk file path and every review focus item whose file is neither a changed file of the PR nor a file of the PR's blast radius map, together with every risk left without a file path. | US5 | assignment P1.4 |
-| AC14 | unwanted | **[P2]** IF the model's answer, after the repeat allowed by AC5, still does not match the expected brief shape, THEN the system shall end the generation as failed (AC22) without storing anything. | US5 | assignment P2 "response validated by the contract" |
+| AC14 | unwanted | **[P2]** IF the model's answer, after the repeat allowed by AC5, still does not match the expected brief shape, THEN the system shall end the generation as failed (AC22) without storing a brief (the failure itself is kept, AC40). | US5 | assignment P2 "response validated by the contract"; revision 3: "without storing anything" narrowed to "a brief" — run.md join r1 B1, plan-verifier S4.change (accepted behaviour) |
 | AC15 | state-driven | **[P1]** WHILE a shown brief has an empty Risk areas list or an empty Review focus list, the block shall show in place of that list "No notable risks flagged." or "No review focus items for this PR." respectively. | US2, US3 | `client/messages/en/brief.json` `noRisks`; lens: states |
 | AC16 | event-driven | **[P1]** WHEN the user activates a Review focus item whose file is a changed file of the PR, the system shall switch to the **Files changed** tab with that file's card expanded and scrolled into view, also when its role group or its card was collapsed. | US3 | assignment P1.5; `DiffTab/constants.ts:28` (docs and boilerplate groups start collapsed) |
 | AC17 | event-driven | **[P2]** WHEN the Files changed tab is opened from a Review focus item, the system shall scroll to the item's line and highlight it for at least 2 seconds. | US3 | assignment P2 "scroll to the line" |
 | AC18 | event-driven | **[P1]** WHEN the user opens or reloads the Overview tab of a PR whose stored brief was generated for the PR's current head commit, the system shall show that brief without a model call. | US4 | assignment P1.6 |
 | AC19 | event-driven | **[P1]** WHEN the user presses the brief's refresh control (label "Regenerate brief"), the system shall generate a new brief as in AC3, keeping the previous brief visible until the new one is stored and replacing it then. | US4 | assignment P1.6 |
-| AC20 | event-driven | **[P2]** WHEN the user opens or reloads the Overview tab of a PR whose stored brief was generated for a commit other than the PR's current head commit, and no automatic generation has failed for that head commit (AC33), the system shall start one generation for the current head commit automatically, keeping the old brief visible until the new one is stored. | US4 | assignment P2 "stale marker or regenerate"; user answer 2026-12-05 (OQ2 "Auto-regenerate") |
+| AC20 | optional feature + event-driven | **[P2]** WHERE the PR Brief block is shown (AC1, AC37), WHEN the user opens or reloads the Overview tab of a PR whose stored brief was generated for a commit other than the PR's current head commit, and no automatic generation has failed for that head commit (AC33), the system shall start one generation for the current head commit automatically, keeping the old brief visible until the new one is stored. | US4 | assignment P2 "stale marker or regenerate"; user answer 2026-12-05 (OQ2 "Auto-regenerate"); revision 3: WHERE clause added (→ AC38) |
 | AC21 | state-driven | **[P1]** WHILE a generation for the PR is in progress, the Generate and refresh controls shall be disabled with the label "Generating…". | US1, US4 | lens: concurrency |
-| AC22 | unwanted | **[P1]** IF a generation fails (model provider error, no API key for the selected provider, no answer within 60 seconds, or an invalid answer per AC14), THEN the block shall show "Couldn't generate the brief: <reason>" with a **Retry** button beside the previously stored brief, if any, which stays unchanged. | US1, US4 | lens: dependency fails; user answer 2026-12-05 (OQ3 accepted) |
+| AC22 | unwanted | **[P1]** IF a generation fails (model provider error, no API key for the selected provider, no answer within 60 seconds, or an invalid answer per AC14), THEN the block shall show "Couldn't generate the brief: <reason>" with a **Retry** button beside the previously stored brief, if any, which stays unchanged. | US1, US4 | lens: dependency fails; user answer 2026-12-05 (OQ3 accepted); revision 3: "no API key" now arises only when the key is removed after the block was shown (E31), since AC37 hides the block otherwise |
 | AC23 | ubiquitous | **[P2]** A shown brief shall carry a **Based on** line naming the model, the generation time, the 7-character head commit it was built for, the facts used, the facts missing (AC9), whether the intent was built for an earlier commit, the facts shortened to fit the budget (AC7), and the number of risk or review-focus entries removed by AC13 or AC36. | US5 | lens: transparency; assignment "provenance of every input"; user answers 2026-12-05 (OQ1, OQ11 accepted) |
 | AC24 | state-driven | **[P3]** WHILE the PR has at least one finished review run, the PR Brief block shall show above the summary a banner with the verdict and PR score of the latest finished review, in the same form as on the Agent runs tab. | US6 | assignment P3 VerdictBanner; design overview |
 | AC25 | event-driven | **[P3]** WHEN the user expands a Risk areas item, the block shall show that risk's explanation under its title. | US2 | assignment P3 |
@@ -178,6 +207,11 @@ produce a brief, whether started by the user or automatically (AC20).
 | AC34 | state-driven | **[P2]** WHILE the shown brief was generated for a commit other than the PR's current head commit and no generation is in progress, the PR Brief block shall show the marker "Outdated — generated for <7-character commit> · the PR has new commits" next to the refresh control. | US4 | assignment P2 "stale marker"; user answer 2026-12-05 (OQ2) — covers the state after a failed auto-run and a commit synced while the tab is open |
 | AC35 | event-driven | **[P2]** WHEN the user presses the browser's Back button on Files changed after arriving from a Review focus item or a risk file path, the system shall return to the Overview tab. | US3 | user answer 2026-12-05 (OQ14 accepted) |
 | AC36 | unwanted | **[P2]** IF a Review focus item names a changed file of the PR and a line outside that file's changed line ranges in the PR (all ranges, also those shortened away by AC7), THEN before the brief is stored the system shall move the item to the first line of the nearest changed range of that file (the earlier range on a tie), or remove the item when the file has no changed line ranges (binary, rename-only or mode-only change). | US3 | plan-review change M2 (Review focus lines were guessed: AC6 gave no line numbers); user answer 2026-12-05 ("Так, всі виправлення"); `server/src/modules/intent/domain/hunks.ts` (hunk headers already read for Intent) |
+| AC37 | state-driven | **[P1]** WHILE no API key is configured for the provider of the Risk Brief model (whether that model was selected in Settings or is the default), the PR Overview tab shall show no PR Brief block and nothing in its place — no title, button, stored brief, verdict banner (AC24), status, marker, error or placeholder. | US7 | change request 2026-12-05 ("якщо немає заданого токена і моделі для цієї фічі, то ми тоді цю фічу взагалі не показуємо на сторінці pull request"); user answers 2026-12-05: OQ16 "No key for its provider", OQ17 "Hide it, keep it", OQ19 "Nothing"; `server/src/modules/settings/application/feature-models.ts:18` (Settings choice, else default) |
+| AC38 | state-driven | **[P1]** WHILE the PR Brief block is hidden by AC37, opening or reloading the Overview tab shall start no generation for the PR (neither automatic per AC20 nor any other), so no model request is made and no failure is recorded. | US7 | change request 2026-12-05 (block not shown at all); lens: cost — a hidden block must not spend money or consume the AC33 attempt |
+| AC39 | event-driven | **[P1]** WHEN the user opens or reloads the Overview tab after an API key has been configured for the provider of the Risk Brief model (a key added, or Risk Brief switched to a model whose provider has a key), the PR Brief block shall be shown again, with the PR's stored brief and failure unchanged and in the state AC2, AC18, AC20, AC34 and AC40 give for them. | US7 | change request 2026-12-05 (implied: the feature returns once configured); user answer 2026-12-05, OQ18 "On next open/reload"; OQ17 "Hide it, keep it" (stored brief kept unchanged) |
+| AC40 | state-driven | **[P1]** WHILE no brief is stored for the PR and the PR's last generation failed, the PR Brief block shall show, together with the **Generate brief** button and hint (AC2), the message "Couldn't generate the brief: <reason>" with a **Retry** button (AC22), also after a reload, until a generation of the PR succeeds. | US1, US4 | run.md join r1 B1 and plan-verifier S4.change — accepted behaviour (a first failure is kept so AC22's message can show); `server/src/modules/brief/application/brief.service.ts:183`; `client/src/app/repos/[repoId]/pulls/[number]/_components/PrBrief/_components/PrBriefSummary/PrBriefSummary.tsx:71–80` |
+| AC41 | state-driven | **[P2]** WHILE it is not yet known, or cannot be determined, whether an API key is configured for the provider of the Risk Brief model, the PR Overview tab shall not show the PR Brief block (no block that appears and then disappears). | US7 | lens: states (loading, dependency fails) — fail closed, consistent with AC37; proposal of revision 3 |
 
 ## Edge cases
 | ID | Case | Expected behaviour | Covered by |
@@ -197,7 +231,7 @@ produce a brief, whether started by the user or automatically (AC20).
 | E13 | Intent re-classified or Project Context attachments changed, same head commit | No automatic regeneration; the user can press Regenerate brief | AC18, AC19 |
 | E14 | Double click on Generate, or Generate in two tabs | One model request; both see the same result | AC21, AC31 |
 | E15 | User leaves the page or reloads during generation | Generation completes and is stored; on return the brief (or "Generating…") is shown | AC18, AC21, AC31 |
-| E16 | Provider down, rate-limited, no API key, timeout after 60 s | Error with reason and Retry; previous brief kept | AC22 |
+| E16 | Provider down, rate-limited, no API key (only as in E31), timeout after 60 s | Error with reason and Retry; previous brief kept | AC22 |
 | E17 | Model answer malformed twice | Failure, nothing stored | AC5, AC14, AC22 |
 | E18 | Closed or merged PR | Brief can be generated, shown, refreshed and auto-regenerated as for an open PR | AC2, AC3, AC20 |
 | E19 | PR has no finished review run | No verdict banner; summary shown alone | AC24 |
@@ -212,6 +246,14 @@ produce a brief, whether started by the user or automatically (AC20).
 | E29 | Changed line ranges were shortened away by the budget (AC7) for some files | The model sees fewer ranges, but AC36 still checks lines against all ranges of the file | AC7, AC36 |
 | E30 | Review focus item on a blast radius file (not changed in the PR) | Line kept as given (no ranges exist); clicking it shows "File not in this PR's diff" | AC13, AC27 |
 | E26 | PR has no stored brief and receives new commits | No automatic generation; Generate brief stays | AC2, AC20 |
+| E31 | The key is removed in Settings while a PR tab already shows the block; the user then presses Generate, Regenerate or Retry in that tab | Generation fails with "Couldn't generate the brief: no API key …" and Retry, 0 model requests logged; the block is hidden on the next open or reload | AC22, NFR12, AC37 |
+| E32 | Risk Brief is set in Settings to a model of one provider (a Settings choice always uses OpenRouter), and only another provider (e.g. OpenAI) has a key | Block hidden — only the key of the Risk Brief model's provider counts | AC37 (OQ16) |
+| E33 | No Risk Brief model chosen in Settings; the default provider (OpenAI) has a key | Block shown; the default model is used | AC1, AC10 (OQ16) |
+| E34 | Block hidden while the PR has a stored brief built for an older commit; the user later configures the key and opens the PR | No automatic generation while hidden; on that open the block comes back and AC20 starts one automatic generation | AC38, AC39, AC20 |
+| E35 | First generation of a PR fails (no brief stored), then the user reloads | Generate brief, the hint, the failure message and Retry are shown; the next success removes the message | AC40, AC22 |
+| E36 | A key is configured but is invalid, expired or revoked | Block shown (only whether a key is configured is checked); a generation fails with the provider's reason per AC22 | AC37, AC22 |
+| E37 | No GitHub token, but the Risk Brief model's provider has a key | Block shown; the GitHub token is not part of the AC37 condition; facts that need GitHub are reported missing | AC37, AC9, AC23 (OQ16) |
+| E38 | Before revision 3, an automatic generation failed for the head commit with "no API key"; the key is now configured | Block comes back with the old brief, the Outdated marker, that error and Retry; no automatic generation for that head commit until Retry or Regenerate | AC39, AC33, AC34 |
 
 ## Non-functional requirements
 | ID | Category | Requirement (EARS, with a number) | Source |
@@ -227,6 +269,7 @@ produce a brief, whether started by the user or automatically (AC20).
 | NFR9 | compatibility | The PR Brief block shall be readable in the light and dark themes using the existing theme colours for severity. | lens: states; `client/INSIGHTS.md` 2026-11-30 |
 | NFR10 | usability | The PR Brief block shall show full file paths and texts of up to 500 characters by wrapping them, at a 1280 px wide window without horizontal scrolling. | lens: states (huge, long names) |
 | NFR11 | cost | The system shall start at most 1 automatic generation per PR per head commit. | user answer 2026-12-05 (OQ2); AC33 |
+| NFR12 | observability | WHEN a generation fails before any request reaches the model (e.g. no API key for the provider), the log entry of NFR7 shall record 0 model requests. | run.md join r1 B2 and plan-verifier S4.change — accepted behaviour; `server/src/modules/brief/application/brief.service.ts:202` |
 
 ## Inputs and provenance
 **Data inputs** — what the feature consumes, in business terms:
@@ -243,7 +286,9 @@ produce a brief, whether started by the user or automatically (AC20).
 | PR head commit | GitHub, synced PR | yes (identifier) | AC3, AC18, AC20, AC23, AC32–AC34 |
 | Model answer (summary, risks, review focus) | Risk Brief model | no (→ UT6) | AC4, AC11–AC15 |
 | Latest review verdict and PR score | Stored review runs | partly (model-derived, shown as is) | AC24 |
-| Risk Brief model choice | Settings, set by the user | yes | AC10 |
+| Risk Brief model choice | Settings, set by the user (else the feature's default) | yes | AC10, AC37, AC39 |
+| API key status per provider (configured yes / no, never the value) | Settings → API Keys (DevDigest's secret store) | yes | AC1, AC37, AC39, AC41 |
+| Last failed generation of the PR (reason, time) | Stored by the brief feature | yes (DevDigest's own reason codes) | AC22, AC40 |
 
 **Requirement sources**:
 | Source | Kind | Items |
@@ -272,6 +317,19 @@ produce a brief, whether started by the user or automatically (AC20).
 | `client/CLAUDE.md` Conventions | rule: no hardcoded UI text | AC29 |
 | `client/INSIGHTS.md` 2026-11-30 | lesson: theme colour tokens | NFR9 |
 | security skill (A05, Agentic AI ASI01/ASI09) | threat list | UT1–UT6, NFR4 |
+| change request (main session), 2026-12-05, user's words verbatim: "якщо немає заданого токена і моделі для цієї фічі, то ми тоді цю фічу взагалі не показуємо на сторінці pull request" | spec change request (revision 3) | Goal 6, US7, AC1, AC20, AC37–AC39, AC41, E31–E38, Non-goals |
+| `docs/features/pr-brief/run.md` (join r1 B1, B2; verify r1/r2 S4.change) | run feedback — behaviours accepted during the run | AC14 wording, AC40, NFR12, E35 |
+| previous approval 2026-12-05 — "Затвердити" (revision 2, with AC36) | approval, cleared by revision 3 | — |
+| user answer, 2026-12-05: OQ16 "No key for its provider" (hidden only when the provider of the Risk Brief model — Settings choice, else default openai / gpt-4.1 — has no API key; GitHub token not part of it) | clarification | AC1, AC37, AC39, E32, E33, E37 |
+| user answer, 2026-12-05: OQ17 "Hide it, keep it" (stored brief hidden with the block, kept unchanged, shown again once a key is configured) | clarification | AC37, AC39, E34 |
+| user answer, 2026-12-05: OQ18 "On next open/reload" | clarification | AC39 |
+| user answer, 2026-12-05: OQ19 "Nothing" (no placeholder) | clarification | AC37, Non-goals |
+| approval 2026-12-05 — "Approve rev 3" | approval of revision 3 | Status |
+| `server/src/modules/settings/application/feature-models.ts:18` | current behaviour: a feature uses the workspace's Settings choice, else the registry default | AC37, E33 |
+| `server/src/vendor/shared/contracts/platform.ts:126` and `server/src/modules/settings/application/settings.service.ts:33` | current behaviour: key status is a yes / no per provider (openai, anthropic, openrouter, github), never the value | AC37, AC41, Inputs |
+| `client/src/app/settings/[section]/_components/SettingsView/_components/SettingsModels/SettingsModels.tsx:31` | current behaviour: choosing a feature model in Settings always sets provider OpenRouter | E32 |
+| `server/src/modules/brief/application/brief.service.ts:183,202` | current behaviour (run fix): failure kept also without a stored brief; 0 requests when no key | AC40, NFR12 |
+| `client/messages/en/brief.json` `errors.no_api_key` | current text: "no API key is configured for the selected model" | AC22, E31 |
 | devdigest MCP `list_agents` (2026-12-05) | live data — failed: API not reachable on 127.0.0.1:3001; no live findings or blast data used | — |
 | Live UI | not checked: no local UI tab open and the API was down | — |
 
@@ -288,7 +346,7 @@ produce a brief, whether started by the user or automatically (AC20).
 Residual risk (stated, not solved): injected text can still bias the wording of the summary or the
 severity of a risk; the Based on line (AC23) shows the brief is model-generated and from which facts.
 Automatic regeneration (AC20) means a pushed commit can trigger a paid call on the next Overview open;
-AC33 and NFR11 cap it at one per head commit.
+AC33 and NFR11 cap it at one per head commit; while no key is configured, AC38 keeps it at zero.
 
 ## Open questions
 | ID | Question | Options (recommended first) | Blocking? | For |
@@ -308,3 +366,8 @@ AC33 and NFR11 cap it at one per head commit.
 | ~~OQ13~~ | resolved 2026-12-05 — recommendation accepted: one spec (35 ACs) | → Non-goals | — | — |
 | ~~OQ14~~ | resolved 2026-12-05 — recommendation accepted: Back returns to Overview | → AC35 | — | — |
 | OQ15 | How the head commit, the trigger, the facts used / missing / shortened and the "automatic generation failed for this commit" flag are recorded with the stored brief; how the brief data definition gains summary and review focus in both copies; how single-flight across tabs is achieved; how the Overview-open trigger for AC20 is wired; how the re-ask is capped at 1 | — | no | implementation-planner |
+| ~~OQ16~~ | resolved 2026-12-05 — user: "No key for its provider" (option a: block hidden only when the provider of the Risk Brief model — Settings choice, else default openai / gpt-4.1 — has no API key; the GitHub token is not part of the condition) | → AC1, AC37, AC39, E32, E33, E37 | — | — |
+| ~~OQ17~~ | resolved 2026-12-05 — user: "Hide it, keep it" (option a: stored brief hidden with the block, kept unchanged, shown again when a key is configured) | → AC37, AC39, E34 | — | — |
+| ~~OQ18~~ | resolved 2026-12-05 — user: "On next open/reload" (option a) | → AC39 | — | — |
+| ~~OQ19~~ | resolved 2026-12-05 — user: "Nothing" (option a: no placeholder) | → AC37, Non-goals | — | — |
+| OQ20 | How the Overview learns whether the provider of the workspace's Risk Brief model has a key (the resolved model and the key status live on the server; the client mirrors the feature-model registry only as a local copy); whether the server also refuses a generate request while no key is configured, without a model request (AC38, NFR12) | — | no | implementation-planner |

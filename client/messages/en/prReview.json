@@ -162,6 +162,7 @@
     "filesChanged": "Files changed · {count} files",
     "showComments": "Show comments ({count})",
     "hideComments": "Hide comments ({count})",
-    "commentPostFailed": "Couldn't post the comment to GitHub."
+    "commentPostFailed": "Couldn't post the comment to GitHub.",
+    "focusLineNotInDiff": "Line {line} is not part of this PR's diff"
   }
 }
