@@ -2,7 +2,7 @@
 
 Spec ID: pr-brief
 Status: approved
-Approved: 2026-12-05 — "Затвердити"
+Approved: 2026-12-05 — "Затвердити" (revision with AC36 after plan review M2)
 Supersedes: —
 Date: 2026-12-05 · Packages: client, server · Author: spec-creator (with user answers, 2026-12-05: OQ1, OQ2, OQ5 chosen; OQ3–OQ14 recommendations accepted)
 
@@ -58,7 +58,7 @@ feature uses it.
 - **US2** — As a reviewer, I want concrete risk areas, each tied to a file and coloured by severity, so that
   I know what could go wrong and where. → AC11, AC15, AC25, AC26, AC27
 - **US3** — As a reviewer, I want an ordered review focus list of file:line items with a reason that takes
-  me to the code in one click, so that I know where to start. → AC12, AC15, AC16, AC17, AC27, AC30, AC35
+  me to the code in one click, so that I know where to start. → AC12, AC15, AC16, AC17, AC27, AC30, AC35, AC36
 - **US4** — As a reviewer, I want the brief to stay available on reload, to be refreshable, and to follow
   the PR when new commits arrive, so that I neither pay twice nor read a stale brief unknowingly.
   → AC18–AC22, AC31–AC34
@@ -128,7 +128,7 @@ sequenceDiagram
   B->>B: fit facts into the 8,000-token budget (AC7)
   B->>LLM: one request, facts only (AC5, AC6)
   LLM-->>B: summary, risks, review focus
-  B->>B: validate, drop unknown files (AC13, AC14)
+  B->>B: validate, drop unknown files, fit lines to changed ranges (AC13, AC14, AC36)
   B-->>UI: stored brief for the head commit (AC18)
   UI-->>R: summary, Risk areas, Review focus, Based on (AC4, AC23)
 ```
@@ -147,8 +147,8 @@ produce a brief, whether started by the user or automatically (AC20).
 | AC3 | event-driven | **[P1]** WHEN the user presses **Generate brief**, the system shall generate a brief for the PR's current head commit and show it in the PR Brief block in place of the button. | US1 | assignment P1.2 |
 | AC4 | ubiquitous | **[P1]** A shown brief shall contain a summary of at most 3 sentences saying what the PR does and why, a **Risk areas** list and a **Review focus — read these first** list, with the existing Intent and Blast radius cards shown beside them on the same tab. | US1 | assignment P1.2; design overview |
 | AC5 | ubiquitous | **[P2]** The system shall make exactly one request to the model per generation, plus at most one repeat of that request when the model's answer does not match the expected brief shape (AC14). | US5 | assignment P2 "exactly one call"; `server/src/adapters/llm/openai.ts:96`; user answer 2026-12-05 (OQ5 "Allow 1 re-ask") |
-| AC6 | ubiquitous | **[P2]** The system shall give the model only these facts: the PR title and description; the stored intent (summary, in scope, out of scope); the blast radius summary and the paths of its caller files; each changed file's path, additions, deletions and Smart Diff role; the PR's linked issue (AC8); and every Project Context document attached to an enabled agent for the PR's repository (own or inherited from a skill, each once, in first-attachment order) — and never diff hunk bodies or the contents of changed files. | US5 | assignment "Можлива реалізація"; P2 "hunk bodies never reach the model"; user answer 2026-12-05 (OQ4 accepted) |
-| AC7 | unwanted | **[P2]** IF the facts exceed the input budget of 8,000 tokens (counted with the same tokenizer that DevDigest uses for Project Context token sizes, instructions included), THEN the system shall shorten them in this order until they fit, leaving the instructions, the PR title, the intent and the blast radius summary unshortened: (1) Project Context documents, last attached first; (2) linked issue text; (3) blast radius caller file list; (4) changed-file list, smallest changes first, replaced by a count of omitted files with their total additions and deletions; (5) PR description. | US5 | assignment "budget with its unit (e.g. 8 000 tokens)"; order adapted from `docs/features/intent-layer/spec.md` A8; user answer 2026-12-05 (OQ1 "8,000 tok, shorten") |
+| AC6 | ubiquitous | **[P2]** The system shall give the model only these facts: the PR title and description; the stored intent (summary, in scope, out of scope); the blast radius summary and the paths of its caller files; each changed file's path, additions, deletions and Smart Diff role; each changed file's new-side changed line ranges, taken from the diff's hunk headers as line numbers only (start line and length, without the code text that can follow a hunk header); the PR's linked issue (AC8); and every Project Context document attached to an enabled agent for the PR's repository (own or inherited from a skill, each once, in first-attachment order) — and never diff hunk bodies or the contents of changed files. | US5 | assignment "Можлива реалізація"; P2 "hunk bodies never reach the model"; user answer 2026-12-05 (OQ4 accepted) |
+| AC7 | unwanted | **[P2]** IF the facts exceed the input budget of 8,000 tokens (counted with the same tokenizer that DevDigest uses for Project Context token sizes, instructions included), THEN the system shall shorten them in this order until they fit, leaving the instructions, the PR title, the intent and the blast radius summary unshortened: (1) Project Context documents, last attached first; (2) linked issue text; (3) blast radius caller file list; (4) changed line ranges, smallest-change files first, down to none for a file; (5) changed-file list, smallest changes first, replaced by a count of omitted files with their total additions and deletions; (6) PR description. | US5 | assignment "budget with its unit (e.g. 8 000 tokens)"; order adapted from `docs/features/intent-layer/spec.md` A8; user answer 2026-12-05 (OQ1 "8,000 tok, shorten"); plan-review change M2, user answer 2026-12-05 ("Так, всі виправлення") — line ranges go before per-file stats |
 | AC8 | ubiquitous | **[P2]** The system shall take as the linked issue at most 1 issue that the PR closes or references, closing issues first, and only from the PR's own repository. | US5 | assignment; `server/src/modules/intent/application/intent.service.ts:208`; user answer 2026-12-05 (OQ9 accepted) |
 | AC9 | unwanted | **[P1]** IF the intent or the blast radius of the PR is not available (none stored, failed, or blast radius degraded with no data), THEN the system shall still generate the brief from the remaining facts, with a line in the brief naming the missing ones, e.g. "Generated without: Intent, Blast radius". | US1, US5 | assignment P1.2 |
 | AC10 | ubiquitous | **[P2]** The system shall generate the brief with the provider and model selected for **Risk Brief** in Settings, or that feature's default when none is selected. | US5 | assignment P2; `platform.ts:59` |
@@ -164,7 +164,7 @@ produce a brief, whether started by the user or automatically (AC20).
 | AC20 | event-driven | **[P2]** WHEN the user opens or reloads the Overview tab of a PR whose stored brief was generated for a commit other than the PR's current head commit, and no automatic generation has failed for that head commit (AC33), the system shall start one generation for the current head commit automatically, keeping the old brief visible until the new one is stored. | US4 | assignment P2 "stale marker or regenerate"; user answer 2026-12-05 (OQ2 "Auto-regenerate") |
 | AC21 | state-driven | **[P1]** WHILE a generation for the PR is in progress, the Generate and refresh controls shall be disabled with the label "Generating…". | US1, US4 | lens: concurrency |
 | AC22 | unwanted | **[P1]** IF a generation fails (model provider error, no API key for the selected provider, no answer within 60 seconds, or an invalid answer per AC14), THEN the block shall show "Couldn't generate the brief: <reason>" with a **Retry** button beside the previously stored brief, if any, which stays unchanged. | US1, US4 | lens: dependency fails; user answer 2026-12-05 (OQ3 accepted) |
-| AC23 | ubiquitous | **[P2]** A shown brief shall carry a **Based on** line naming the model, the generation time, the 7-character head commit it was built for, the facts used, the facts missing (AC9), whether the intent was built for an earlier commit, the facts shortened to fit the budget (AC7), and the number of risk or review-focus entries removed by AC13. | US5 | lens: transparency; assignment "provenance of every input"; user answers 2026-12-05 (OQ1, OQ11 accepted) |
+| AC23 | ubiquitous | **[P2]** A shown brief shall carry a **Based on** line naming the model, the generation time, the 7-character head commit it was built for, the facts used, the facts missing (AC9), whether the intent was built for an earlier commit, the facts shortened to fit the budget (AC7), and the number of risk or review-focus entries removed by AC13 or AC36. | US5 | lens: transparency; assignment "provenance of every input"; user answers 2026-12-05 (OQ1, OQ11 accepted) |
 | AC24 | state-driven | **[P3]** WHILE the PR has at least one finished review run, the PR Brief block shall show above the summary a banner with the verdict and PR score of the latest finished review, in the same form as on the Agent runs tab. | US6 | assignment P3 VerdictBanner; design overview |
 | AC25 | event-driven | **[P3]** WHEN the user expands a Risk areas item, the block shall show that risk's explanation under its title. | US2 | assignment P3 |
 | AC26 | event-driven | **[P3]** WHEN the user activates a Risk areas file path that is a changed file of the PR, the system shall open Files changed on that file as in AC16. | US2 | assignment P3 |
@@ -177,6 +177,7 @@ produce a brief, whether started by the user or automatically (AC20).
 | AC33 | unwanted | **[P2]** IF an automatic generation for a head commit fails, THEN the system shall start no further automatic generation for that head commit, also after a reload or in another tab, until the user presses **Retry** or **Regenerate brief**. | US4 | user answer 2026-12-05 (OQ2); lens: cost (no repeated paid calls for the same commit) |
 | AC34 | state-driven | **[P2]** WHILE the shown brief was generated for a commit other than the PR's current head commit and no generation is in progress, the PR Brief block shall show the marker "Outdated — generated for <7-character commit> · the PR has new commits" next to the refresh control. | US4 | assignment P2 "stale marker"; user answer 2026-12-05 (OQ2) — covers the state after a failed auto-run and a commit synced while the tab is open |
 | AC35 | event-driven | **[P2]** WHEN the user presses the browser's Back button on Files changed after arriving from a Review focus item or a risk file path, the system shall return to the Overview tab. | US3 | user answer 2026-12-05 (OQ14 accepted) |
+| AC36 | unwanted | **[P2]** IF a Review focus item names a changed file of the PR and a line outside that file's changed line ranges in the PR (all ranges, also those shortened away by AC7), THEN before the brief is stored the system shall move the item to the first line of the nearest changed range of that file (the earlier range on a tie), or remove the item when the file has no changed line ranges (binary, rename-only or mode-only change). | US3 | plan-review change M2 (Review focus lines were guessed: AC6 gave no line numbers); user answer 2026-12-05 ("Так, всі виправлення"); `server/src/modules/intent/domain/hunks.ts` (hunk headers already read for Intent) |
 
 ## Edge cases
 | ID | Case | Expected behaviour | Covered by |
@@ -190,7 +191,7 @@ produce a brief, whether started by the user or automatically (AC20).
 | E7 | Model names a file that is in neither the PR nor the blast map (invented, absolute path, `../` path, URL) | Removed before storing; count shown in Based on | AC13, AC23, UT6 |
 | E8 | Every risk and every focus item is removed by validation | Brief still shown with summary and both empty-list messages | AC13, AC15 |
 | E9 | Two Review focus items with the same file:line | Only the first is kept | AC12 |
-| E10 | Review focus line not in the diff (unchanged region) | File opened from the top with the line note | AC30 |
+| E10 | Review focus line not in the diff (unchanged region) | Line moved to the start of the nearest changed range before storing (AC36); if a line still cannot be shown, file opened from the top with the line note | AC36, AC30 |
 | E11 | Review focus file is in a collapsed Smart Diff group (docs, boilerplate) | Group and card expanded, file scrolled into view | AC16 |
 | E12 | New commit pushed after the brief was generated; reviewer opens Overview | Old brief shown with "Regenerating for new commit…"; replaced when the new brief is stored | AC20, AC32 |
 | E13 | Intent re-classified or Project Context attachments changed, same head commit | No automatic regeneration; the user can press Regenerate brief | AC18, AC19 |
@@ -206,6 +207,10 @@ produce a brief, whether started by the user or automatically (AC20).
 | E23 | Automatic generation failed, then the user reloads or opens a second tab | No new automatic call for that head commit; old brief with the Outdated marker, error and Retry | AC22, AC33, AC34 |
 | E24 | Automatic generation failed for commit A, then commit B arrives | Opening Overview starts one automatic generation for B | AC20, AC33 |
 | E25 | Two tabs open Overview at once after a new commit | One automatic generation; both tabs get its result | AC31 |
+| E27 | Review focus item on a binary file, or a file that was only renamed or had only its mode changed | Item removed before storing; counted in Based on | AC36, AC23 |
+| E28 | Two Review focus items on the same file end up on the same line after AC36 moves one of them | Only the first is kept | AC36, AC12 |
+| E29 | Changed line ranges were shortened away by the budget (AC7) for some files | The model sees fewer ranges, but AC36 still checks lines against all ranges of the file | AC7, AC36 |
+| E30 | Review focus item on a blast radius file (not changed in the PR) | Line kept as given (no ranges exist); clicking it shows "File not in this PR's diff" | AC13, AC27 |
 | E26 | PR has no stored brief and receives new commits | No automatic generation; Generate brief stays | AC2, AC20 |
 
 ## Non-functional requirements
@@ -234,6 +239,7 @@ produce a brief, whether started by the user or automatically (AC20).
 | Blast radius summary and caller file paths | Blast radius of the PR (repo-intel index of the clone) | no — paths and symbol names come from author code (→ UT5) | AC6, AC13 |
 | Changed files: path, additions, deletions | GitHub PR files | paths no (→ UT5); counts yes | AC6, AC13, AC16 |
 | Smart Diff role of each file | Smart Diff (no model) | yes (derived by DevDigest rules) | AC6 |
+| Changed line ranges of each file (new side, numbers only) | GitHub PR diff, hunk headers only — no hunk bodies, no header context text | yes (numbers; the code text after a hunk header is excluded because it is author-controlled) | AC6, AC7, AC36 |
 | PR head commit | GitHub, synced PR | yes (identifier) | AC3, AC18, AC20, AC23, AC32–AC34 |
 | Model answer (summary, risks, review focus) | Risk Brief model | no (→ UT6) | AC4, AC11–AC15 |
 | Latest review verdict and PR score | Stored review runs | partly (model-derived, shown as is) | AC24 |
@@ -248,6 +254,8 @@ produce a brief, whether started by the user or automatically (AC20).
 | user answer, 2026-12-05: OQ1 "8,000 tok, shorten" | clarification | AC7, AC23, NFR3 |
 | user answer, 2026-12-05: OQ2 "Auto-regenerate" | clarification | AC20, AC32–AC34, NFR11, E12, E22–E26 |
 | user answer, 2026-12-05: OQ5 "Allow 1 re-ask" | clarification | AC5, AC14, NFR3 |
+| `docs/features/pr-brief/plan.md` review, gap M2 + user answer 2026-12-05 "Так, всі виправлення" | spec change request | AC6, AC7, AC36, E10, E27–E30 |
+| `server/src/modules/intent/domain/hunks.ts` (`hunkHeaders`) | current behaviour: Intent already reads hunk headers without bodies | AC6, AC36 |
 | user answer, 2026-12-05: OQ3–OQ14 "Accept all" (recommendations) | clarification | AC6, AC8, AC11, AC12, AC22, AC23, AC27, AC29, AC31, AC35, NFR2, E3, E15, E18, Non-goals |
 | `client/src/app/repos/[repoId]/pulls/[number]/_components/OverviewTab/OverviewTab.tsx` | current behaviour: Intent card, Blast radius card, description; no brief | Problem, AC1, AC4 |
 | `server/src/vendor/shared/contracts/brief.ts:94,160` | current behaviour: Risk has kind, title, explanation, severity, file references; the composed brief has no summary or review focus | Problem, AC11 |
