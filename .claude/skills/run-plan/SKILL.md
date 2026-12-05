@@ -95,6 +95,10 @@ AC or Non-goal beats the mockup: record those as "kept, per AC…", not as diffe
 new implementer of the UI stream as one fix brief (`Fix: D1 — <page>: <what differs> · design <path>`).
 That counts as one of the 2 join fix rounds. Record `design: N differences → fixed r1 | none` in the join row.
 
+**Browser row.** Run every item of the plan's browser Verification row and record each one in the join
+row as `ok` or `not run — <why>` (plan-verifier may not run a browser; an unrecorded item comes back as
+NOT VERIFIED — pr-brief lost part of two verifier rounds to it).
+
 ## 3. Architecture review with fix iterations
 
 **Round 1.** `architecture-reviewer`: `Base: <git merge-base main HEAD>`, `Plan: docs/features/<slug>/plan.md`.
@@ -169,7 +173,8 @@ and add test evidence to the spec's ACs".
 - Insight candidates collected from the reports → offer to record them (skill engineering-insights).
 - Offer `/workflow-retro <slug>` — tokens, order and struggles of this run, with recommendations for the agents.
 - Next steps for the user: review the diff, commit, `/pr-self-review`, PR. Nothing was committed.
-- Work after the run (a demo recording, UI polish, a branch move): suggest a fresh session or one
+- Work after the run (a demo recording, UI polish, a branch move, a requirement change that restarts
+  spec → plan → run): suggest a fresh session or one
   subagent with a brief. By now this context holds the whole run, and every further turn replays it.
   (project-context: ~27M tokens after the run at a 300K+ context, more than all implementers together.)
 

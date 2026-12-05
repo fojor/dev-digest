@@ -14,6 +14,7 @@ export const READ_ONLY = new Set([
   'ls', 'cat', 'head', 'tail', 'wc', 'grep', 'rg', 'jq', 'find', 'sed', 'sort', 'uniq',
   'cut', 'tr', 'diff', 'cmp', 'file', 'stat', 'pwd', 'echo', 'printf', 'basename', 'dirname', 'realpath',
   'tree', 'du', 'test', 'true', 'git',
+  'date',
 ]);
 
 export const GIT_READ_ONLY = new Set([

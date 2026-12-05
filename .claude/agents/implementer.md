@@ -159,6 +159,10 @@ every implementer wrote all its files through heredocs and python — W2 39 file
       J1 was an implicit-any W1 saw and dismissed).
 - [ ] No leftover debug code, `console.log`, `TODO` without a plan reference, `.only` / `.skip` in tests.
 - [ ] New UI strings exist in every locale; contract copies are identical.
+- [ ] Each UI AC: its condition (WHILE / WHERE / IF …) and placement words ("above", "next to") match the
+      render condition and position in code exactly — no extra gate (pr-brief D1: the AC24 banner also
+      required a stored brief; AC34 marker was not next to the refresh control). A test for "X is absent"
+      must render the state in which X would otherwise appear (pr-brief S20: no finished review given).
 - [ ] Nothing was committed or pushed; spec, plan, INSIGHTS and `.claude/**` are untouched.
 - [ ] Multi-agent mode: only my stream's steps and files were changed.
 

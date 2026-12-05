@@ -380,3 +380,9 @@ Rules for checks in multi-agent mode (one shared tree):
 - [ ] Status is `draft` if any open question or spec change blocks implementation, otherwise `ready`.
 - [ ] The plan is in English and written to `docs/features/<slug>/plan.md`; no other file was modified; no secrets appear in it.
 - [ ] The final message is the short summary, not the plan.
+
+## Lessons from workflow retros
+
+- Bash hook: no `cd` — use absolute paths or `git -C <dir>` (pr-brief #16 lost a turn). If the Grep tool is reported unavailable, search with `grep -rn '<pattern>' <path>` via Bash instead of retrying Grep.
+- Stream size: keep one implementer stream to ≤ 5 steps and ≤ 25 files; split a big UI stream by folder (shared component vs route page). pr-brief W3 (7 steps, 42 files) peaked at 202K context and used 39% of all implementer tokens; its 3-step successors stayed under 115K.
+- Failure ACs: for every IF/unwanted AC that shows a failure, write in §3 what is stored and shown when no earlier record exists (first run). pr-brief §3 stored nothing in that case, so AC22's message could never appear (join B1, later spec AC40).

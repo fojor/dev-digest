@@ -10,6 +10,9 @@ import { checkCommand } from '../readonly-bash.mjs';
 const HOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'readonly-bash.mjs');
 
 const ALLOW = [
+  // workflow-retro 2026-12-05: read-only programs agents reached for
+  "date README.md",
+  "find client/src client/messages server/src server/test reviewer-core/src -type f -mmin -45 -print | head -n 20 && date",
   // regression: implementation-planner commands that worked before the refactor
   'git log --oneline -5 -- docs/features/smart-diff/spec.md',
   "git branch --show-current | tr '/' '-'",
