@@ -108,16 +108,25 @@ export class BriefService {
 
   /** Generate (or join the running generation of) the brief; resolves with the state afterwards. */
   async generate(workspaceId: string, prId: string, trigger: BriefTriggerId): Promise<BriefState> {
+    // Join a running generation before any await: a concurrent caller always shares the run.
+    const running = this.inflight.get(prId);
+    if (running) {
+      await running.promise;
+      const joined = await this.deps.repo.findPull(workspaceId, prId);
+      if (!joined) throw new PullNotFound();
+      const joinedStatus = await this.modelStatus(workspaceId);
+      return this.refreshed(joined, joinedStatus?.keyConfigured === true);
+    }
     const pull = await this.deps.repo.findPull(workspaceId, prId);
     if (!pull) throw new PullNotFound();
     const record = (await this.deps.repo.find(prId)) ?? null;
     const status = await this.modelStatus(workspaceId);
     const keyConfigured = status?.keyConfigured === true;
 
-    // No await between the checks below and the map writes: concurrent callers share one run.
-    const running = this.inflight.get(prId);
-    if (running) {
-      await running.promise;
+    // Starting a run: no await between this re-check and the map write.
+    const raced = this.inflight.get(prId);
+    if (raced) {
+      await raced.promise;
       return this.refreshed(pull, keyConfigured);
     }
     const key = `${prId}@${pull.headSha}`;

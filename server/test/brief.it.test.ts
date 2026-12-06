@@ -158,9 +158,22 @@ d('brief routes (Testcontainers pg)', () => {
     const { app, llm } = await makeApp();
     const pr = await seedPr();
     const release = llm.hold();
+    // generate() joins a running generation synchronously, so once the second call
+    // has been made request b has provably joined; only then is the model released.
+    const service = app.container.briefService;
+    const original = service.generate.bind(service);
+    let calls = 0;
+    let secondCalled!: () => void;
+    const secondCall = new Promise<void>((r) => (secondCalled = r));
+    vi.spyOn(service, 'generate').mockImplementation((...args) => {
+      const p = original(...args);
+      if (++calls === 2) secondCalled();
+      return p;
+    });
     const a = app.inject({ method: 'POST', url: `/pulls/${pr.id}/brief` });
     await llm.entered;
     const b = app.inject({ method: 'POST', url: `/pulls/${pr.id}/brief` });
+    await secondCall;
     release();
     const [ra, rb] = await Promise.all([a, b]);
     expect(llm.requests).toHaveLength(1);
