@@ -2,6 +2,7 @@
  *  `needsSkill` tabs exist only for a saved skill (not the create form). */
 export const PANEL_TABS = [
   { key: "config", labelKey: "panel.tabs.config", icon: "Settings", needsSkill: false },
+  { key: "context", labelKey: "panel.tabs.context", icon: "FileText", needsSkill: true },
   { key: "preview", labelKey: "panel.tabs.preview", icon: "Eye", needsSkill: false },
   { key: "stats", labelKey: "panel.tabs.stats", icon: "BarChart", needsSkill: true },
   { key: "versions", labelKey: "panel.tabs.versions", icon: "History", needsSkill: true },

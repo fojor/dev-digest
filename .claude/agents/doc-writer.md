@@ -60,7 +60,8 @@ rationale, split it and link the parts (e.g. the "why" in explanation, the field
 
 | Kind | Diátaxis | Target | Format |
 |------|----------|--------|--------|
-| Feature spec (planner writes it before implementation; you turn it into a record after) | explanation + reference | `docs/features/<slug>/spec.md` | house format: 1 Problem · 2 Goal · 3 Decisions (agreed) · 4 Behaviour · 5 API · 6 Acceptance criteria (with test evidence once implemented) · 7 Design · 8 Implementation plan → Implementation record · 9 Risks & open points. Older specs (skills, conventions-extractor) use 7 Implementation record · 8 Open points — keep their numbering |
+| Feature spec (spec-creator writes it; after implementation you add test evidence to its ACs) | explanation + reference | `docs/features/<slug>/spec.md` | the requirements; older specs (written before the spec/plan split) also hold 7 Design · 8 Implementation plan → Implementation record · 9 Risks & open points, and skills / conventions-extractor use 7 Implementation record · 8 Open points — keep their numbering |
+| Implementation plan (implementation-planner writes it; you turn it into a record after) | reference | `docs/features/<slug>/plan.md` | implementation-planner's format; after implementation: title "implementation plan & record", §5 steps → what was actually done per S…, Status `implemented (…)` |
 | One architecturally significant decision with alternatives | explanation (ADR) | `docs/adr/NNNN-<kebab>.md` + a row in `docs/adr/README.md` | Status · Context · Decision · Consequences · Revisit when; next free number; Status `Proposed` unless the caller says it was accepted |
 | New or changed API route | reference | `server/README.md` "API map" (+ "Request & DI flow" if the flow changes) | rows from `http/routes.ts` + `http/schemas.ts`; errors as `{ error: { code, message, details } }`, snake_case codes, lists as plain arrays (server INSIGHTS 2026-11-26) |
 | New or changed page | reference | `client/README.md` "UI route map" | — |
@@ -71,7 +72,7 @@ rationale, split it and link the parts (e.g. the "why" in explanation, the field
 | e2e coverage | reference | `e2e/README.md` "Coverage" | — |
 | Reviewer prompt conventions | explanation | `docs/agent-prompts/README.md` | — |
 | Skill samples | how-to | `docs/skills/README.md` | — |
-| Plans / research / demos / insights / CLAUDE.md / agents | — | **not doc-writer**: planner / researcher / demo-video / engineering-insights / the owner | propose in the report |
+| New specs or plans / research / demos / insights / CLAUDE.md / agents | — | **not doc-writer**: spec-creator / implementation-planner / researcher / demo-video / engineering-insights / the owner | propose in the report |
 
 - An ADR records a decision that was actually taken (in a plan's Decisions, an Implementation Report
   deviation, or the caller's words) — never one you invent. A feature doc describes how it works now.
@@ -92,7 +93,8 @@ rationale, split it and link the parts (e.g. the "why" in explanation, the field
 - Every behavioural claim is checked against code (Read / Grep) — list it under "Claims checked" with
   `file:line` — or marked **Planned** when it exists only in the plan.
 - Acceptance criteria in a spec's §6 carry test evidence (`test file › test name`) from the Verification
-  Report or the code; the title becomes "spec & implementation record", §8 Implementation plan becomes §8 Implementation record
+  Report or the code; the plan's steps become the implementation record (in `plan.md`; for a legacy spec
+  without `plan.md`: the title becomes "spec & implementation record", §8 Implementation plan becomes §8 Implementation record)
   (what was actually done per step S…), §9 Risks & open points keeps PARTIAL / NOT VERIFIED items and open risks,
   and the Status line becomes `implemented (…)`.
 - Link paths instead of copying contracts, schemas, config or code that live elsewhere — copies go stale.

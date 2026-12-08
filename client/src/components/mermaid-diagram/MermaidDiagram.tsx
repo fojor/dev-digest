@@ -19,7 +19,17 @@ function looksLikeMermaid(src: string): boolean {
  * rendering — mermaid otherwise injects a "Syntax error" bomb graphic into the
  * DOM on bad input instead of throwing. Junk/unparseable input renders nothing.
  */
-export function MermaidDiagram({ chart }: { chart: string }) {
+export function MermaidDiagram({
+  chart,
+  fallback = null,
+  describedBy,
+}: {
+  chart: string;
+  /** Rendered instead of the diagram when the input is not a valid diagram. */
+  fallback?: React.ReactNode;
+  /** Id of an element holding a text alternative; makes the diagram `role="img"`. */
+  describedBy?: string;
+}) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [state, setState] = React.useState<"pending" | "ok" | "invalid">("pending");
 
@@ -55,12 +65,13 @@ export function MermaidDiagram({ chart }: { chart: string }) {
     };
   }, [chart]);
 
-  // Not a (valid) diagram → render nothing rather than a broken box.
-  if (state === "invalid") return null;
+  // Not a (valid) diagram → render the fallback (default: nothing) rather than a broken box.
+  if (state === "invalid") return <>{fallback}</>;
 
   return (
     <div
       ref={ref}
+      {...(describedBy ? { role: "img", "aria-describedby": describedBy } : {})}
       style={{
         display: state === "ok" ? "flex" : "none",
         justifyContent: "center",

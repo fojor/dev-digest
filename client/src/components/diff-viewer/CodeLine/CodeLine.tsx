@@ -7,7 +7,7 @@ import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from ".
 import { type Line } from "../helpers";
 import { strongestActive, type DiffFinding, type DiffFindingsApi } from "../findings";
 import { SEV } from "@devdigest/ui";
-import { s, lineRowFor, lineSignFor, findingBar, findingLabel, findingRail } from "../styles";
+import { s, focusedRow, lineRowFor, lineSignFor, findingBar, findingLabel, findingRail } from "../styles";
 import { CommentThreadView } from "../CommentThreadView";
 import { InlineComposer } from "../InlineComposer";
 
@@ -19,6 +19,8 @@ export function CodeLine({
   findings,
   findingsApi,
   addCommentLabel,
+  highlighted,
+  scrollMarginTop = 0,
 }: {
   ln: Line;
   path: string;
@@ -29,6 +31,10 @@ export function CodeLine({
   findingsApi?: DiffFindingsApi;
   /** Already-translated title/aria-label for the hover "+" button (the caller owns the namespace). */
   addCommentLabel: string;
+  /** This is the deep-linked line: tint it and mark it `data-focused`. */
+  highlighted?: boolean;
+  /** Offset kept above the line when it is scrolled into view. */
+  scrollMarginTop?: number;
 }) {
   const [hover, setHover] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
@@ -52,7 +58,10 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={lineRowFor(ln.kind)}>
+      <div
+        style={highlighted ? { ...lineRowFor(ln.kind), ...focusedRow(scrollMarginTop) } : lineRowFor(ln.kind)}
+        data-focused={highlighted ? "true" : undefined}
+      >
         {severity && <span aria-hidden data-testid="line-finding-bar" style={findingBar(SEV[severity].c)} />}
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (

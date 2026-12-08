@@ -18,6 +18,7 @@ const ARCH_ALLOW = [
   'git diff main...HEAD --name-only',
 ];
 const ARCH_DENY = [
+  'curl -s http://127.0.0.1:3001/health',
   'cd server && pnpm exec vitest run',
   'pnpm typecheck',
   'npx eslint --fix .',
@@ -41,8 +42,21 @@ const VERIFY_ALLOW = [
   'cd client && npx -y pnpm@10 test',
   'cd reviewer-core && npm run typecheck && npm test',
   "cd reviewer-core && npx vitest run test/run.test.ts -t 'grounds findings'",
+  // retro project-context: denied there, now allowed (read-only probes)
+  'cmp server/src/vendor/shared/contracts/trace.ts client/src/vendor/shared/contracts/trace.ts',
+  'git -C /Users/me/repo diff --stat',
+  'curl -s http://127.0.0.1:3001/repos/abc/context | head -c 1500',
+  "curl -s 'http://127.0.0.1:3001/agents/x/context?repo_id=y&z=1'",
+  "curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/repos/abc/context",
+  // retro onboarding-generator: denied there, now allowed (same checks, other spellings)
+  'cd server && pnpm -s typecheck',
+  'cd client && npx -y pnpm@10 -s typecheck',
+  'cd /abs/client && npx -y pnpm@10 exec vitest run 2>&1 | tail -n 6',
 ];
 const VERIFY_DENY = [
+  'npx -y pnpm@10 exec vitest',
+  'npx -y pnpm@10 exec vitest run -u',
+  'pnpm -s install',
   'pnpm exec vitest run -u',
   "pnpm exec vitest run '--update'",
   'pnpm exec vitest',
@@ -59,12 +73,25 @@ const VERIFY_DENY = [
   'docker compose down -v',
   '../scripts/e2e.sh',
   'node --test x',
+  'curl -X PUT http://127.0.0.1:3001/repos/x/roots',
+  "curl -d '{}' http://127.0.0.1:3001/x",
+  'curl -H x:y http://127.0.0.1:3001/x',
+  'curl -o out.json http://127.0.0.1:3001/x',
+  'curl https://example.com/',
+  'curl http://127.0.0.1.evil.com/x',
+  'curl -s',
+  'git -c core.pager=sh log',
+  'pnpm typecheck > /tmp/out.txt',
+  'for f in a b; do cmp $f $f; done',
+  'find src -type f | xargs wc -l',
+  'cd server && (pnpm exec vitest run test/architecture.test.ts 2>&1 | tail -5)',
 ];
 const TEST_ALLOW = [
   'npx tsc --noEmit -p /private/tmp/claude-501/s/scratchpad/tsconfig.rc-tests.json',
   'cd server && pnpm exec vitest run test/foo.test.ts',
 ];
 const TEST_DENY = [
+  'curl -s http://127.0.0.1:3001/health',
   'npx tsc -p /tmp/claude-1/t.json',
   'npx tsc --noEmit -p reviewer-core/tsconfig.json',
   'npx tsc --noEmit -p /tmp/claude-1/t.ts',

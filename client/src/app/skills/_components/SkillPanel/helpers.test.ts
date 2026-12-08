@@ -18,8 +18,8 @@ describe("editorFileName", () => {
 });
 
 describe("panel tabs", () => {
-  it("offers Stats and Versions only for a saved skill", () => {
-    expect(tabsFor(true).map((t) => t.key)).toEqual(["config", "preview", "stats", "versions"]);
+  it("offers Context, Stats and Versions only for a saved skill", () => {
+    expect(tabsFor(true).map((t) => t.key)).toEqual(["config", "context", "preview", "stats", "versions"]);
     expect(tabsFor(false).map((t) => t.key)).toEqual(["config", "preview"]);
     expect(visibleTab("stats", false)).toBe("config");
     expect(visibleTab("versions", true)).toBe("versions");

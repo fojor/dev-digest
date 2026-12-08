@@ -1,4 +1,5 @@
 import type { CodeIndex, GitClient } from '@devdigest/shared';
+import type { IndexEvents } from '../_shared/domain/index-events.js';
 import type { JobScheduler } from '../_shared/domain/jobs.js';
 import type { RepoIntelRepository } from './repository.js';
 import type { IndexerDeps } from './pipeline/full.js';
@@ -15,4 +16,6 @@ export interface RepoIntelDeps extends IndexerDeps {
   jobs: Pick<JobScheduler, 'register'>;
   /** Global REPO_INTEL_ENABLED flag; off → every read degrades to empty. */
   enabled: boolean;
+  /** Optional: announces a repo's first completed index (onboarding listens). */
+  indexEvents?: Pick<IndexEvents, 'emitFirstIndexCompleted'>;
 }

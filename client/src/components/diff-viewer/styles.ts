@@ -81,6 +81,25 @@ export function lineRowFor(kind: Line["kind"]): CSSProperties {
   return { display: "flex", alignItems: "stretch", position: "relative", fontSize: 13, lineHeight: "20px", background };
 }
 
+/** Extra row style of the deep-linked line: tinted background, accent bar on the left, scroll offset. */
+export function focusedRow(scrollMarginTop: number): CSSProperties {
+  return {
+    background: "var(--accent-bg)",
+    boxShadow: "inset 3px 0 0 var(--accent)",
+    scrollMarginTop,
+  };
+}
+
+/** Note shown in a focused file when the requested line is not in its diff. */
+export const focusNote: CSSProperties = {
+  margin: "0 14px 8px",
+  padding: "6px 10px",
+  fontSize: 12.5,
+  color: "var(--text-muted)",
+  background: "var(--accent-bg)",
+  borderRadius: 5,
+};
+
 /** Gutter sign colour per line kind. */
 export function lineSignFor(kind: Line["kind"]): CSSProperties {
   return {

@@ -2,9 +2,6 @@
  * F1 — repos domain constants (pure literals and GitHub identifier rules).
  */
 
-/** JobRunner kind for the asynchronous `git clone` job. */
-export const CLONE_JOB_KIND = 'clone';
-
 /** Clone depth — shallow clone (latest commit only) keeps imports fast. */
 export const CLONE_DEPTH = 1;
 

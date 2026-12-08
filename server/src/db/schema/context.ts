@@ -9,9 +9,12 @@ import {
   vector,
   index,
   uniqueIndex,
+  primaryKey,
 } from 'drizzle-orm/pg-core';
 import { workspaces } from './core';
 import { repos } from './repos';
+import { agents } from './agents';
+import { skills } from './skills';
 
 // ============================================================ Context & codebase
 
@@ -122,5 +125,74 @@ export const onboarding = pgTable('onboarding', {
     .primaryKey()
     .references(() => repos.id, { onDelete: 'cascade' }),
   json: jsonb('json').notNull(),
+  /** The indexed commit the tour was generated from (facts, path and command checks all use it). */
+  commitSha: text('commit_sha').notNull(),
+  /** `IndexState.filesIndexed` when the generation started. */
+  filesIndexed: integer('files_indexed').notNull(),
+  indexPartial: boolean('index_partial').notNull().default(false),
   generatedAt: timestamp('generated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+/** One row per repo: the latest onboarding generation attempt (the claim that serialises runs). */
+export const onboardingGenerations = pgTable('onboarding_generations', {
+  repoId: uuid('repo_id')
+    .primaryKey()
+    .references(() => repos.id, { onDelete: 'cascade' }),
+  status: text('status', { enum: ['running', 'failed', 'succeeded'] }).notNull(),
+  trigger: text('trigger', { enum: ['auto', 'manual'] }).notNull(),
+  startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  finishedAt: timestamp('finished_at', { withTimezone: true }),
+  failureReason: text('failure_reason'),
+});
+
+// ============================================================ Project context
+
+/** Per-repo glob roots for the Project Context page; no row = the default glob for all markdown files. */
+export const repoContextRoots = pgTable('repo_context_roots', {
+  repoId: uuid('repo_id')
+    .primaryKey()
+    .references(() => repos.id, { onDelete: 'cascade' }),
+  workspaceId: uuid('workspace_id')
+    .notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  patterns: text('patterns').array().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Docs an agent attaches for one repo (ordered by `position`). Paths only. */
+export const agentContextDocs = pgTable(
+  'agent_context_docs',
+  {
+    agentId: uuid('agent_id')
+      .notNull()
+      .references(() => agents.id, { onDelete: 'cascade' }),
+    repoId: uuid('repo_id')
+      .notNull()
+      .references(() => repos.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    position: integer('position').notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.agentId, t.repoId, t.path] }),
+    repoPathIdx: index('agent_context_docs_repo_path_idx').on(t.repoId, t.path),
+  }),
+);
+
+/** Docs a skill attaches for one repo (ordered by `position`). Paths only. */
+export const skillContextDocs = pgTable(
+  'skill_context_docs',
+  {
+    skillId: uuid('skill_id')
+      .notNull()
+      .references(() => skills.id, { onDelete: 'cascade' }),
+    repoId: uuid('repo_id')
+      .notNull()
+      .references(() => repos.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    position: integer('position').notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.skillId, t.repoId, t.path] }),
+    repoPathIdx: index('skill_context_docs_repo_path_idx').on(t.repoId, t.path),
+  }),
+);

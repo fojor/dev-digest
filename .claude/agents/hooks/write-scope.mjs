@@ -2,6 +2,9 @@
 // PreToolUse hook (Write|Edit|MultiEdit|NotebookEdit) that limits WHERE an agent may write:
 //   node write-scope.mjs tests   → test-writer: test files only (+ throwaway *.json in a temp dir)
 //   node write-scope.mjs docs    → doc-writer: the Markdown docs listed in PROFILES.docs only
+//   node write-scope.mjs specs   → spec-creator: docs/features/<kebab-slug>/spec.md only, and never a legacy
+//                                  spec (an existing spec.md without a `Spec ID:` line) — specs it did not write
+//   node write-scope.mjs plans   → implementation-planner: docs/features/<kebab-slug>/plan.md only
 // Paths are resolved against CLAUDE_PROJECT_DIR (fallback: the hook input's cwd), symlinks are resolved
 // through the nearest existing parent (macOS /tmp → /private/tmp), and `..` cannot escape the repo.
 // Fails CLOSED: unknown profile, missing path or unparseable input → deny.
@@ -12,7 +15,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { deny, readStdinJson, isMain } from './readonly-bash.mjs';
 
-export const AGENTS = { tests: 'test-writer', docs: 'doc-writer' };
+export const AGENTS = { tests: 'test-writer', docs: 'doc-writer', specs: 'spec-creator', plans: 'implementation-planner' };
 
 /** Denied for every profile, even when an allow pattern matches. */
 export const ALWAYS_DENY = [
@@ -51,6 +54,21 @@ export const PROFILES = {
       '{client,server,reviewer-core,mcp,e2e}/README.md',
       'server/src/modules/*/README.md',
     ],
+    tempJson: false,
+  },
+  specs: {
+    label: 'feature specs (docs/features/<slug>/spec.md)',
+    allow: ['docs/features/*/spec.md'],
+    // kebab-case slug, 1+ words: `run-cost`, `blast-radius`
+    pathRegex: /^docs\/features\/[a-z0-9]+(?:-[a-z0-9]+)*\/spec\.md$/,
+    // A spec in the spec-creator format carries this line; an existing file without it is a legacy spec.
+    marker: /^Spec ID: /m,
+    tempJson: false,
+  },
+  plans: {
+    label: 'implementation plans (docs/features/<slug>/plan.md)',
+    allow: ['docs/features/*/plan.md'],
+    pathRegex: /^docs\/features\/[a-z0-9]+(?:-[a-z0-9]+)*\/plan\.md$/,
     tempJson: false,
   },
 };
@@ -102,8 +120,13 @@ function underTemp(real, tempRoots) {
   return tempRoots.some((root) => (root.endsWith('-') ? real.startsWith(root) : real.startsWith(root + path.sep)));
 }
 
-/** Returns a reason when the agent may not write filePath, otherwise null. */
-export function checkWritePath(filePath, profile, { projectDir, tempRoots = defaultTempRoots() } = {}) {
+/**
+ * Returns a reason when the agent may not write filePath, otherwise null.
+ * `content` is the full new file of a Write call, `edits` the [{old_string, new_string}] of an Edit/MultiEdit;
+ * profiles with a `marker` require it in the new content and in any existing file they change, and refuse an
+ * edit that deletes it.
+ */
+export function checkWritePath(filePath, profile, { projectDir, tempRoots = defaultTempRoots(), content, edits } = {}) {
   const spec = PROFILES[profile];
   if (!spec) return `unknown profile '${profile ?? ''}'`;
   if (!filePath || typeof filePath !== 'string') return 'no file path in the tool call';
@@ -118,6 +141,22 @@ export function checkWritePath(filePath, profile, { projectDir, tempRoots = defa
   const posix = rel.split(path.sep).join('/');
   if (matchesAny(posix, ALWAYS_DENY)) return `${posix} is never writable by agents`;
   if (!matchesAny(posix, spec.allow)) return `${posix} is outside its scope`;
+  if (spec.pathRegex && !spec.pathRegex.test(posix)) return `${posix}: the feature slug must be kebab-case`;
+  if (spec.marker) {
+    let existing = null;
+    try { existing = fs.readFileSync(real, 'utf8'); } catch { /* new file */ }
+    if (existing !== null && !spec.marker.test(existing)) {
+      return `${posix} is a legacy spec without a "Spec ID:" line; it is never overwritten — ask the user for a new slug`;
+    }
+    if (typeof content === 'string' && !spec.marker.test(content)) {
+      return `${posix}: the new spec has no "Spec ID: <slug>" line`;
+    }
+    for (const e of edits ?? []) {
+      if (spec.marker.test(String(e?.old_string ?? '')) && !spec.marker.test(String(e?.new_string ?? ''))) {
+        return `${posix}: the edit removes the "Spec ID:" line`;
+      }
+    }
+  }
   return null;
 }
 
@@ -130,7 +169,10 @@ if (isMain(import.meta.url)) {
     const input = await readStdinJson();
     const file = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
     const projectDir = process.env.CLAUDE_PROJECT_DIR || input.cwd;
-    const reason = checkWritePath(file, profile, { projectDir });
+    const ti = input.tool_input ?? {};
+    const content = input.tool_name === 'Write' ? ti.content : undefined;
+    const edits = Array.isArray(ti.edits) ? ti.edits : ('old_string' in ti ? [ti] : undefined);
+    const reason = checkWritePath(file, profile, { projectDir, content, edits });
     if (reason) deny(msg(reason));
   } catch {
     deny(msg('the hook could not parse the tool call'));

@@ -251,6 +251,22 @@ export interface GitClient {
    * 'not_found' | 'too_large' | 'missing_object' | 'invalid_argument'.
    */
   showFile(repo: RepoRef, sha: string, path: string, maxBytes: number): Promise<string>;
+  /**
+   * Kind of each path in commit `sha`'s tree (`git ls-tree`). Missing paths are
+   * absent from the result. Throws an Error whose `code` is
+   * 'missing_object' (commit not in the clone) | 'invalid_argument' (bad sha/path).
+   */
+  entryKindsAt(
+    repo: RepoRef,
+    sha: string,
+    paths: string[],
+  ): Promise<Record<string, 'file' | 'symlink' | 'submodule' | 'dir'>>;
+  /**
+   * Every non-directory path in commit `sha`'s tree (`git ls-tree -r`), repo-relative
+   * with `/` separators. Throws an Error whose `code` is 'missing_object' (commit not
+   * in the clone) | 'invalid_argument' (bad sha).
+   */
+  listFilesAt(repo: RepoRef, sha: string): Promise<string[]>;
   clonePathFor(repo: RepoRef): string;
 }
 

@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { RunTrace } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/runs.json"; // apps/web/messages/en/runs.json
@@ -19,8 +19,9 @@ const TRACE: RunTrace = {
   ],
 };
 
+let current: RunTrace = TRACE;
 vi.mock("@/lib/hooks/trace", () => ({
-  useRunTrace: () => ({ data: TRACE, isLoading: false }),
+  useRunTrace: () => ({ data: current, isLoading: false }),
 }));
 vi.mock("@/lib/hooks/reviews", () => ({
   useRunEvents: () => ({ events: [], running: false }),
@@ -28,7 +29,10 @@ vi.mock("@/lib/hooks/reviews", () => ({
 
 import RunTraceDrawer from "./RunTraceDrawer";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  current = TRACE;
+});
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
@@ -57,5 +61,54 @@ describe("A5 Run Trace drawer (smoke)", () => {
     fireEvent.click(screen.getByText("log"));
     // LiveLogStream renders its filter input
     expect(screen.getByPlaceholderText("Filter log…")).toBeInTheDocument();
+  });
+
+  it("shows 'none' for specs read and no Skipped row on a legacy trace without project_context", () => {
+    renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+    expect(screen.getByText("Specs read")).toBeInTheDocument();
+    expect(screen.getByText("none")).toBeInTheDocument();
+    expect(screen.queryByText("Skipped")).toBeNull();
+  });
+
+  describe("project context", () => {
+    const BLOCK = '<untrusted source="project-context:docs/a.md">\nspec text\n</untrusted>';
+    beforeEach(() => {
+      current = {
+        ...TRACE,
+        specs_read: ["docs/a.md", "docs/b.md"],
+        prompt_assembly: { ...TRACE.prompt_assembly, specs: BLOCK },
+        project_context: {
+          total_tokens: 300,
+          docs: [
+            { path: "docs/a.md", tokens: 120, origin: "agent", skill_name: null },
+            { path: "docs/b.md", tokens: 180, origin: "skill", skill_name: "Security rules" },
+          ],
+          skipped: [
+            { path: "docs/old.md", reason: "not_found", origin: "agent", skill_name: null },
+            { path: "docs/x.md", reason: "from_the_future" as never, origin: "skill", skill_name: "Security rules" },
+          ],
+        },
+      };
+    });
+
+    it("lists read docs in order with tokens, origin and the total; skipped docs with the reason", () => {
+      renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+      expect(screen.getByText(/120 tokens/)).toHaveTextContent("agent");
+      expect(screen.getByText(/180 tokens/)).toHaveTextContent("via Security rules");
+      expect(screen.getByText("Total: 300 tokens")).toBeInTheDocument();
+      expect(screen.getByText("Skipped")).toBeInTheDocument();
+      expect(screen.getByText("docs/old.md").parentElement).toHaveTextContent("docs/old.md — not found at PR head");
+      expect(screen.getByText("docs/x.md").parentElement).toHaveTextContent("docs/x.md — could not be read");
+    });
+
+    it("titles the prompt block and the fullscreen view shows the exact delimited text", () => {
+      renderWithIntl(<RunTraceDrawer runId="r1" agentName="Security" prNumber={482} onClose={() => {}} />);
+      fireEvent.click(screen.getByText("Prompt assembly"));
+      const title = "Project context — attached specs (untrusted) · 300 tokens";
+      expect(screen.getByText(title)).toBeInTheDocument();
+      const block = screen.getByText(title).closest("div")!.parentElement!;
+      fireEvent.click(within(block).getByLabelText("Open fullscreen"));
+      expect(screen.getAllByText((_, el) => el?.tagName === "PRE" && !!el.textContent?.includes('<untrusted source="project-context:docs/a.md">')).length).toBeGreaterThan(0);
+    });
   });
 });

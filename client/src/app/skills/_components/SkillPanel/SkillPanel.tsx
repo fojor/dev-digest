@@ -2,7 +2,7 @@
    shows unsaved edits. Tabs: Config (the editor: Configuration heading with
    vN + Enabled, body editor with file header / unsaved / live tokens / line
    numbers, optional "What changed?" note), Preview (the exact prompt block the
-   agent receives), and — for a saved skill — Stats and Versions. `skill`
+   agent receives), and — for a saved skill — Context (attached project docs), Stats and Versions. `skill`
    undefined = creating a new skill. The parent renders it with
    key={skill id | "new"} so switching skills reseeds the draft. */
 "use client";
@@ -16,6 +16,7 @@ import { useToast } from "@/lib/toast";
 import { SKILL_TYPE_COLOR } from "@/lib/skill-types";
 import { EMPTY_DRAFT, SkillForm, draftFrom, isDirty, isDraftValid, type SkillDraft } from "../SkillForm";
 import { BodyEditor } from "./_components/BodyEditor";
+import { ContextTab } from "./_components/ContextTab";
 import { StatsTab } from "./_components/StatsTab";
 import { VersionsTab } from "./_components/VersionsTab";
 import { NOTE_MAX, type PanelTab } from "./constants";
@@ -112,6 +113,7 @@ export function SkillPanel({
       <div style={s.body}>
         <div style={s.inner}>
           {tab === "stats" && skill && <StatsTab skillId={skill.id} />}
+          {tab === "context" && skill && <ContextTab key={skill.id} skillId={skill.id} />}
           {tab === "versions" && skill && <VersionsTab skill={skill} onRestored={onRestored} />}
           {tab === "preview" && (
             <>

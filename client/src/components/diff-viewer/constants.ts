@@ -4,6 +4,9 @@ import type { Severity } from "@devdigest/ui";
 /** Files with this many or fewer changed lines start expanded. */
 export const AUTO_EXPAND_MAX_LINES = 200;
 
+/** How long the focused line stays highlighted after a deep link lands on it. */
+export const FOCUS_HIGHLIGHT_MS = 3000;
+
 /** Matches a unified-diff hunk header, e.g. `@@ -1,2 +1,3 @@`. */
 export const HUNK_HEADER_RE = /@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
 

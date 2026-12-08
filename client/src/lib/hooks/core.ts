@@ -1,5 +1,5 @@
 /* hooks/core.ts — typed React Query hooks over the F1 API (contracts):
-   settings, secrets, repos, pulls, and project context. Scaffolding screens use
+   settings, secrets, repos and pulls (project context: hooks/project-context.ts). Scaffolding screens use
    these; feature-domain hooks live in the sibling files (agents/reviews/trace/…)
    and are re-exported alongside these from hooks/index.ts. */
 "use client";
@@ -16,12 +16,10 @@ import type {
   Repo,
   PrMeta,
   PrDetail,
-  SpecFile,
-  IndexStatus,
 } from "../types";
 
 /** Query-options factories for the platform domain (settings, secrets, repos,
-    pulls, project context): the single source of each query key + fetcher.
+    pulls): the single source of each query key + fetcher.
     Per-screen knobs (enabled, polling, staleTime) stay in the hooks. */
 export const coreQueries = {
   settings: () =>
@@ -48,11 +46,6 @@ export const coreQueries = {
     queryOptions({
       queryKey: ["pull", prId] as const,
       queryFn: () => api.get<PrDetail>(`/pulls/${prId}`),
-    }),
-  contextFiles: (repoId: string | null | undefined) =>
-    queryOptions({
-      queryKey: ["context", repoId] as const,
-      queryFn: () => api.get<SpecFile[]>(`/repos/${repoId}/context`),
     }),
 };
 
@@ -144,21 +137,5 @@ export function usePullDetail(prId: string | number | null | undefined) {
   return useQuery({
     ...coreQueries.pullDetail(prId),
     enabled: prId != null,
-  });
-}
-
-// ---- Project Context (A3 contract; safe to call once API exposes it) ----
-export function useContextFiles(repoId: string | null | undefined) {
-  return useQuery({
-    ...coreQueries.contextFiles(repoId),
-    enabled: !!repoId,
-  });
-}
-
-export function useReindexContext() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (repoId: string) => api.post<IndexStatus>(`/repos/${repoId}/context/reindex`),
-    onSuccess: (_d, repoId) => qc.invalidateQueries({ queryKey: coreQueries.contextFiles(repoId).queryKey }),
   });
 }

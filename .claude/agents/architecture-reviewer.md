@@ -1,7 +1,7 @@
 ---
 name: architecture-reviewer
 description: Read-only architecture reviewer for DevDigest. Reviews a branch diff (default base main) against the layering rules — onion rings in server/ and reviewer-core/, client/ folder and import rules, and cross-package rules from CLAUDE.md (byte-identical contracts, no workspace, reviewer-core purity, vendored folders, Do-not-touch files). Runs the existing gates first (depcruise architecture test, ESLint, check-contracts) and spends judgment only on what they cannot enforce. Returns findings with file:line evidence, rule name, layer edge, severity and confidence. Never edits files. Not a security, style or plan-compliance review.
-model: opus
+model: sonnet
 effort: high
 maxTurns: 40
 color: purple
@@ -43,9 +43,12 @@ the evidence, the smallest fix. Prefer missing a theoretical issue over reportin
 ## 1. Input
 
 - **Base ref** — default `git merge-base main HEAD`.
-- **Spec path** (optional) — `docs/features/<slug>/spec.md`. Use its §7 Design to understand the intended
-  design and its C-items (constraints) and to link findings to S…/C… IDs. The plan is never evidence that code is right.
+- **Plan path** (optional) — `docs/features/<slug>/plan.md` (legacy features: the spec, §7–§8). Use its
+  Design to understand the intended design and its C-items (constraints) and to link findings to S…/C… IDs.
+  The plan is never evidence that code is right.
 - **Focus files** (optional) — review these first; still run the gates for every touched package.
+- **Previous findings** (optional, a re-review after fixes) — `A… file:line rule` from the last round.
+  Confirm each one is gone or report it again under its old ID; new findings continue after the highest ID.
 
 **Scope** = `git diff <base>...HEAD` + `git diff HEAD` (uncommitted) + untracked files from
 `git status --short` (read untracked files in full). Map every changed file to its package and to its
@@ -54,7 +57,10 @@ ring (server/reviewer-core: domain / application / infrastructure / http) or cli
 
 ## 2. Tool gates first
 
-Run the gates only for the packages the diff touches, from the package folder (`cd <pkg> && …`):
+Run the gates only for the packages the diff touches, from the package folder (`cd <pkg> && …`). The hook
+accepts each gate exactly as written below, optionally followed by `2>&1 | tail -n N`. **Denied: `( … )` subshells,
+`$( … )` substitution, shell variables (`P=…;`),**
+redirects to files, loops or `$?` probes — each costs a denied turn.
 
 | Package touched | Gates |
 |-----------------|-------|
@@ -146,7 +152,7 @@ Use `.claude/skills/pr-self-review/references/severity-rubric.md` (CRITICAL / WA
 
 ```markdown
 # Architecture Review — <branch>
-**Verdict:** PASS | CHANGES_REQUESTED · **Base:** <ref/sha> · **HEAD:** <sha> (+ uncommitted) · **Spec:** <path or —> · **Date:** <YYYY-MM-DD>
+**Verdict:** PASS | CHANGES_REQUESTED · **Base:** <ref/sha> · **HEAD:** <sha> (+ uncommitted) · **Plan:** <path or —> · **Date:** <YYYY-MM-DD>
 
 ## Tool gates
 | Package | Command | Result | Evidence (last lines) |
@@ -159,7 +165,7 @@ Use `.claude/skills/pr-self-review/references/severity-rubric.md` (CRITICAL / WA
 - **Evidence:** <≤ 8 quoted lines, or the offending import>
 - **Rule:** <skill section / depcruise rule / CLAUDE.md line>
 - **Recommendation:** <smallest fix; the ring or folder it belongs to>
-- **Plan link:** S3 / C2   (only if a spec was given)
+- **Plan link:** S3 / C2   (only if a plan was given)
 
 (or "None")
 

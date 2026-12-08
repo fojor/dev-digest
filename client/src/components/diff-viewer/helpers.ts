@@ -39,6 +39,13 @@ export function parsePatch(patch: string | null | undefined): Line[] {
   return out;
 }
 
+/** Index of the rendered line that shows new-side line `line` (added or context), or null when it is not rendered. */
+export function focusLineIndex(lines: readonly Line[], line: number | null): number | null {
+  if (line == null) return null;
+  const i = lines.findIndex((ln) => (ln.kind === "add" || ln.kind === "ctx") && ln.newNo === line);
+  return i === -1 ? null : i;
+}
+
 /** React key per parsed line, from its line numbers rather than its position.
  *  Within one well-formed patch, newNo strictly increases over add lines, oldNo
  *  over del lines, and the (oldNo, newNo) pair over context lines, so the

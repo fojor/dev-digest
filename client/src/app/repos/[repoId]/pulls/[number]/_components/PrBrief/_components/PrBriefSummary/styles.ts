@@ -1,0 +1,51 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  card: {
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    background: "var(--bg-elevated)",
+    padding: 18,
+    display: "flex",
+    flexDirection: "column",
+    gap: 14,
+    minWidth: 0,
+  } satisfies CSSProperties,
+  header: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" } satisfies CSSProperties,
+  title: { flex: 1, minWidth: 0 } satisfies CSSProperties,
+  statusLine: {
+    display: "flex",
+    alignItems: "center",
+    gap: 10,
+    flexWrap: "wrap",
+    fontSize: 13,
+    color: "var(--text-secondary)",
+    overflowWrap: "anywhere",
+    whiteSpace: "normal",
+  } satisfies CSSProperties,
+  error: { color: "var(--crit)" } satisfies CSSProperties,
+  outdated: {
+    fontSize: 12.5,
+    color: "var(--warn)",
+    overflowWrap: "anywhere",
+    whiteSpace: "normal",
+  } satisfies CSSProperties,
+  hint: { margin: 0, fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.55 } satisfies CSSProperties,
+  summary: {
+    margin: 0,
+    fontSize: 14.5,
+    lineHeight: 1.6,
+    color: "var(--text-primary)",
+    overflowWrap: "anywhere",
+    whiteSpace: "normal",
+  } satisfies CSSProperties,
+  meta: {
+    margin: 0,
+    fontSize: 12.5,
+    color: "var(--text-muted)",
+    lineHeight: 1.5,
+    overflowWrap: "anywhere",
+    whiteSpace: "normal",
+  } satisfies CSSProperties,
+  skeletons: { display: "flex", flexDirection: "column", gap: 10 } satisfies CSSProperties,
+} as const;

@@ -8,7 +8,7 @@ import {
   PrHistory,
   SmartDiff,
   Conformance,
-  Onboarding,
+  OnboardingView,
   EvalRun,
   MemoryItem,
   RunTrace,
@@ -117,18 +117,54 @@ describe('AI contracts parse fixtures', () => {
     expect(d.groups[0]!.role).toBe('core');
   });
 
-  it('Conformance / Onboarding / EvalRun / MemoryItem', () => {
+  it('OnboardingView round-trips a partial tour and a failed generation, rejects unknown readiness', () => {
+    const base = {
+      repo_full_name: 'o/r',
+      repo_name: 'r',
+      readiness: 'ready',
+      provider: 'openai',
+      latest_indexed_sha: 'a'.repeat(40),
+      stale: false,
+    };
+    const tour = {
+      commit_sha: 'a'.repeat(40),
+      files_indexed: 12,
+      index_partial: false,
+      generated_at: '2026-12-04T10:00:00.000Z',
+      architecture: {
+        status: 'ok',
+        paragraphs: ['p'],
+        diagram: {
+          components: [{ id: 'c0', label: 'api', path: 'src/api' }],
+          connections: [{ from: 'c0', to: 'c0' }],
+        },
+      },
+      critical_paths: { status: 'ok', items: [{ path: 'src/a.ts', kind: 'file', reason: 'r' }] },
+      run_locally: { status: 'failed' },
+      reading_path: { status: 'ok', items: [] },
+    };
+    const idle = { status: 'idle', trigger: null, started_at: null, failure: null };
+    const parsed = OnboardingView.parse({ ...base, generation: idle, tour });
+    expect(parsed.tour?.run_locally.status).toBe('failed');
+    expect(() =>
+      OnboardingView.parse({
+        ...base,
+        generation: { status: 'failed', trigger: 'auto', started_at: null, failure: 'timeout' },
+        tour: null,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      OnboardingView.parse({ ...base, readiness: 'bogus', generation: idle, tour: null }),
+    ).toThrow();
+  });
+
+  it('Conformance / EvalRun / MemoryItem', () => {
     expect(() =>
       Conformance.parse({
         spec_id: 's1',
         spec_title: 'Spec',
         items: [{ requirement: 'r', status: 'implemented' }],
         completeness_pct: 80,
-      }),
-    ).not.toThrow();
-    expect(() =>
-      Onboarding.parse({
-        sections: [{ kind: 'architecture', title: 'T', body: 'b', links: [] }],
       }),
     ).not.toThrow();
     expect(() =>

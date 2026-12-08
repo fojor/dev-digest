@@ -26,7 +26,7 @@ const PNPM = ['npx', '-y', 'pnpm@10']; // pnpm ≥11 ignores package.json "pnpm"
  */
 export const PACKAGE_GATES = {
   client: {
-    triggers: ['client/**', 'server/src/vendor/shared/**', 'scripts/check-contracts.sh', '.github/workflows/client.yml'],
+    triggers: ['client/**', 'server/src/vendor/shared/**', 'scripts/check-contracts.sh', 'scripts/check-contract-runtime-imports.mjs', '.github/workflows/client.yml'],
     commands: [
       { name: 'lint', argv: [...PNPM, 'exec', 'eslint', '.'] },
       { name: 'typecheck', argv: [...PNPM, 'run', 'typecheck'] },

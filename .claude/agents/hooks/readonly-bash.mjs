@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// PreToolUse hook (Bash) for read-only subagents (planner, doc-writer): the agent's frontmatter wires it
-// in as `node readonly-bash.mjs [agent-name]`; the name only changes the deny message (default: planner).
+// PreToolUse hook (Bash) for read-only subagents (implementation-planner, doc-writer): the agent's frontmatter wires it
+// in as `node readonly-bash.mjs [agent-name]`; the name only changes the deny message (default: implementation-planner).
 // Allowlist, not denylist: every segment of the command (split on && || ; | and newlines) must start
 // with a read-only program, and the command must not redirect output, substitute commands, run in the
 // background or edit in place. Fails CLOSED: anything it cannot parse is denied — this is a permission
@@ -12,8 +12,9 @@ import { pathToFileURL } from 'node:url';
 
 export const READ_ONLY = new Set([
   'ls', 'cat', 'head', 'tail', 'wc', 'grep', 'rg', 'jq', 'find', 'sed', 'sort', 'uniq',
-  'cut', 'tr', 'diff', 'file', 'stat', 'pwd', 'echo', 'printf', 'basename', 'dirname', 'realpath',
+  'cut', 'tr', 'diff', 'cmp', 'file', 'stat', 'pwd', 'echo', 'printf', 'basename', 'dirname', 'realpath',
   'tree', 'du', 'test', 'true', 'git',
+  'date',
 ]);
 
 export const GIT_READ_ONLY = new Set([
@@ -129,7 +130,11 @@ export function checkReadOnlySegment(segment) {
   const args = w.slice(1);
 
   if (prog === 'git') {
-    const subIdx = args.findIndex((a) => !isFlag(a));
+    // `git -C <dir> <sub>` runs <sub> in <dir>: skip -C and its value. Other global options
+    // (-c, --exec-path, …) stay denied because their value is taken as the subcommand.
+    let subIdx = 0;
+    while (subIdx < args.length && args[subIdx] === '-C' && args[subIdx + 1] !== undefined) subIdx += 2;
+    if (args[subIdx] !== undefined && isFlag(args[subIdx])) subIdx = args.findIndex((a, i) => i >= subIdx && !isFlag(a));
     const sub = args[subIdx];
     if (!GIT_READ_ONLY.has(sub)) return `'git ${sub ?? ''}' is not read-only`;
     const rest = args.slice(subIdx + 1);
@@ -212,7 +217,7 @@ export function isMain(metaUrl) {
 }
 
 if (isMain(import.meta.url)) {
-  const agent = process.argv[2] ?? 'planner';
+  const agent = process.argv[2] ?? 'implementation-planner';
   const hint = 'Use Read/Grep/Glob, or a read-only command (git log|show|diff|status|blame, ls, cat, grep, jq, find, sed -n \'N,Mp\').';
   try {
     const input = await readStdinJson();

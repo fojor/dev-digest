@@ -56,11 +56,21 @@ export class RepoIntelService implements RepoIntel {
 
   /** Register the INDEX / REFRESH / RESYNC job handlers (one-shot at boot, index.ts). */
   registerIndexJobHandlers(): void {
-    indexing.registerIndexJobHandlers(this.d.jobs, {
-      indexRepo: (repoId) => this.indexRepo(repoId),
-      refreshIndex: (repoId) => this.refreshIndex(repoId),
-      resyncRepo: (repoId) => this.resyncRepo(repoId),
-    });
+    const events = this.d.indexEvents;
+    indexing.registerIndexJobHandlers(
+      this.d.jobs,
+      {
+        indexRepo: (repoId) => this.indexRepo(repoId),
+        refreshIndex: (repoId) => this.refreshIndex(repoId),
+        resyncRepo: (repoId) => this.resyncRepo(repoId),
+      },
+      events
+        ? {
+            state: (repoId) => this.d.repository.tryGetIndexState(repoId),
+            emit: (e) => events.emitFirstIndexCompleted(e),
+          }
+        : undefined,
+    );
   }
 
   /** ALWAYS works: the persisted state row, or a synthesised degraded one. */

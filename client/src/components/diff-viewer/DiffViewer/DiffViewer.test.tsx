@@ -1,6 +1,6 @@
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import React from "react";
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { PrFile } from "@/lib/types";
 import shellMessages from "../../../../messages/en/shell.json";
@@ -54,6 +54,74 @@ describe("DiffViewer keys", () => {
     }
     expect(screen.getAllByText("src/a.ts")).toHaveLength(2);
     expect(errors.filter((e) => String(e[0]).includes("same key"))).toEqual([]);
+  });
+});
+
+describe("DiffViewer focus", () => {
+  const scrollIntoView = vi.fn();
+  const focusFile: PrFile = {
+    path: "docs/guide.md",
+    additions: 2,
+    deletions: 0,
+    patch: "@@ -0,0 +10,2 @@\n+first doc line\n+second doc line",
+  };
+  const focusOn = (line: number | null) => ({
+    path: "docs/guide.md",
+    line,
+    lineNote: `Line ${line} is not part of this diff`,
+    scrollMarginTop: 60,
+  });
+  const view = (focus: ReturnType<typeof focusOn>, onFocusApplied: () => void, collapsed = true) => (
+    <NextIntlClientProvider locale="en" messages={{ shell: shellMessages }}>
+      <DiffViewer files={[fileA, focusFile]} defaultCollapsed={collapsed} focus={focus} onFocusApplied={onFocusApplied} />
+    </NextIntlClientProvider>
+  );
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it("opens a collapsed focused file, scrolls once and reports once; other files stay collapsed", () => {
+    const applied = vi.fn();
+    render(view(focusOn(11), applied));
+    expect(screen.getByText("second doc line")).toBeTruthy();
+    expect(screen.queryByText("alpha line")).toBeNull();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "center" });
+    expect(applied).toHaveBeenCalledTimes(1);
+  });
+
+  it("highlights the line for 3 seconds", () => {
+    render(view(focusOn(11), vi.fn()));
+    const row = () => document.querySelector('[data-focused="true"]');
+    expect(row()?.textContent).toContain("second doc line");
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(row()).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(row()).toBeNull();
+  });
+
+  it("shows a note and no highlighted row when the line is not in the diff", () => {
+    render(view(focusOn(99), vi.fn()));
+    expect(screen.getByRole("note").textContent).toBe("Line 99 is not part of this diff");
+    expect(document.querySelector('[data-focused="true"]')).toBeNull();
+  });
+
+  it("does not add a note for a file-only focus", () => {
+    render(view(focusOn(null), vi.fn()));
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
   });
 });
 

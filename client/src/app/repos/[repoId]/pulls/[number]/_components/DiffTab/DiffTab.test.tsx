@@ -212,3 +212,45 @@ describe("DiffTab smart diff", () => {
     expect(headers()[0]!.textContent).not.toContain("of 5");
   });
 });
+
+describe("DiffTab focus (deep link)", () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    scrollIntoView.mockReset();
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+
+  function mountFocused(focus: { path: string; line: number | null }, onFocusApplied: () => void) {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={qc}>
+        <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+          <DiffTab
+            prId="p1"
+            filesCount={files.length}
+            files={files}
+            focus={focus}
+            onFocusApplied={onFocusApplied}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("opens a docs-group file (collapsed by default) after Smart Diff resolves and applies the focus once", async () => {
+    const applied = vi.fn();
+    mountFocused({ path: "README.md", line: 1 }, applied);
+    // Smart Diff groups are on screen (the flat list shown while it loads has no group headers).
+    await waitFor(() => expect(screen.getAllByTestId("diff-group-header")).toHaveLength(5));
+    expect(screen.getByText("docs line")).toBeTruthy();
+    expect(screen.queryByText("lock line")).toBeNull();
+    await waitFor(() => expect(applied).toHaveBeenCalledTimes(1));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the note for a line that is not in the diff", async () => {
+    mountFocused({ path: "README.md", line: 40 }, vi.fn());
+    const note = await screen.findByRole("note");
+    expect(note.textContent).toBe("Line 40 is not part of this PR's diff");
+  });
+});

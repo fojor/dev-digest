@@ -1,15 +1,7 @@
 import type { ConventionCandidate } from "@devdigest/shared";
 import { ApiError } from "@/lib/api";
 
-/** «X ago» parts for the last scan, as a message key under `ago.*` + its number. */
-export function scanAgo(scannedAt: string, now: number): { key: "now" | "minutes" | "hours" | "days"; n: number } {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(scannedAt)) / 60_000));
-  if (minutes < 1) return { key: "now", n: 0 };
-  if (minutes < 60) return { key: "minutes", n: minutes };
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return { key: "hours", n: hours };
-  return { key: "days", n: Math.floor(hours / 24) };
-}
+export { agoParts as scanAgo } from "@/lib/relative-time";
 
 export function acceptedCount(candidates: readonly ConventionCandidate[]): number {
   return candidates.filter((c) => c.status === "accepted").length;

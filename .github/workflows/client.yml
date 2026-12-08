@@ -11,6 +11,7 @@ on:
       - 'client/**'
       - 'server/src/vendor/shared/**'
       - 'scripts/check-contracts.sh'
+      - 'scripts/check-contract-runtime-imports.mjs'
       - '.github/workflows/client.yml'
   # Pull requests: called by pr-self-review.yml (the required check) when the diff touches
   # this suite — see the `triggers` table in .claude/skills/pr-self-review/scripts/checks.mjs.

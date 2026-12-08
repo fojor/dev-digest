@@ -7,6 +7,7 @@
  */
 import type { RepoRef } from '@devdigest/shared';
 import type { RepoIntelDeps } from './deps.js';
+import type { FirstIndexCompleted } from '../_shared/domain/index-events.js';
 import type { IndexResult, IndexState } from './types.js';
 import {
   INDEX_JOB_KIND,
@@ -84,16 +85,52 @@ export interface IndexJobRunners {
 export function registerIndexJobHandlers(
   jobs: RepoIntelDeps['jobs'],
   runners: IndexJobRunners,
+  events?: FirstIndexWatch,
 ): void {
-  jobs.register(INDEX_JOB_KIND, async (payload) => {
-    await runners.indexRepo((payload as IndexPayload).repoId);
-  });
-  jobs.register(REFRESH_JOB_KIND, async (payload) => {
-    await runners.refreshIndex((payload as IndexPayload).repoId);
-  });
-  jobs.register(RESYNC_JOB_KIND, async (payload) => {
-    await runners.resyncRepo((payload as IndexPayload).repoId);
-  });
+  const watched =
+    (run: (repoId: string) => Promise<IndexResult>) =>
+    async (payload: unknown, ctx?: { jobId: string }): Promise<void> => {
+      const repoId = (payload as IndexPayload).repoId;
+      const before = events ? await safeState(events, repoId) : null;
+      await run(repoId);
+      if (!events) return;
+      const after = await safeState(events, repoId);
+      if (isFirstCompletedIndex(before, after)) {
+        try {
+          events.emit({ repoId, sha: after!.lastIndexedSha, filesIndexed: after!.filesIndexed, jobId: ctx?.jobId });
+        } catch {
+          // Emitting must never fail the index job; listeners log their own errors.
+        }
+      }
+    };
+  jobs.register(INDEX_JOB_KIND, watched((id) => runners.indexRepo(id)));
+  jobs.register(REFRESH_JOB_KIND, watched((id) => runners.refreshIndex(id)));
+  jobs.register(RESYNC_JOB_KIND, watched((id) => runners.resyncRepo(id)));
+}
+
+/** What the job wrapper needs to detect and announce a repo's first completed index. */
+export interface FirstIndexWatch {
+  state(repoId: string): Promise<IndexState | null>;
+  emit(e: FirstIndexCompleted): void;
+}
+
+async function safeState(w: FirstIndexWatch, repoId: string): Promise<IndexState | null> {
+  try {
+    return await w.state(repoId);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The first index of a repo that finished with a commit: before it there was no
+ * indexed sha (no row, or a `no_clone` row with sha ''), after it there is one and
+ * the status is full/partial. Later syncs (before already has a sha) are never first.
+ */
+export function isFirstCompletedIndex(before: IndexState | null, after: IndexState | null): boolean {
+  if (before && before.lastIndexedSha) return false;
+  if (!after || !after.lastIndexedSha) return false;
+  return after.status === 'full' || after.status === 'partial';
 }
 
 /**

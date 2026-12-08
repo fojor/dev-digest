@@ -1,4 +1,4 @@
-import type { CiFailOn, Finding, Provider, ReviewStrategy } from '@devdigest/shared';
+import type { CiFailOn, ContextSkipReason, Finding, Provider, ReviewStrategy } from '@devdigest/shared';
 
 /**
  * Domain types of the reviews module. Plain TS, no Drizzle: the field names and
@@ -169,3 +169,19 @@ export interface ReviewIntent {
 
 /** A finding to persist, with the skill it is attributed to (null = none). */
 export type AttributedFinding = Finding & { skillId?: string | null };
+
+/** A project-context document read for a run (agent's own or inherited from a skill). */
+export interface RunContextDoc {
+  path: string;
+  text: string;
+  origin: 'agent' | 'skill';
+  skillName: string | null;
+}
+
+/** An attached document that was not read, with the reason code. */
+export interface RunContextSkip {
+  path: string;
+  reason: ContextSkipReason;
+  origin: 'agent' | 'skill';
+  skillName: string | null;
+}

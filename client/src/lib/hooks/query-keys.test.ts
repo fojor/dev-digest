@@ -3,7 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { agentQueries } from "./agents";
 import { blastQueries } from "./blast";
+import { briefQueries } from "./brief";
 import { coreQueries } from "./core";
+import { projectContextQueries } from "./project-context";
 import { repoIntelQueries } from "./repo-intel";
 import { reviewQueries } from "./reviews";
 import { traceQueries } from "./trace";
@@ -15,7 +17,6 @@ describe("query key factories keep the legacy key literals", () => {
     expect(coreQueries.repos().queryKey).toEqual(["repos"]);
     expect(coreQueries.pulls("r1").queryKey).toEqual(["pulls", "r1"]);
     expect(coreQueries.pullDetail(7).queryKey).toEqual(["pull", 7]);
-    expect(coreQueries.contextFiles("r1").queryKey).toEqual(["context", "r1"]);
   });
 
   it("agents", () => {
@@ -40,6 +41,17 @@ describe("query key factories keep the legacy key literals", () => {
   it("blast", () => {
     expect(blastQueries.forPull("p1").queryKey).toEqual(["pr-blast", "p1"]);
     expect(blastQueries.history("p1").queryKey).toEqual(["pr-history", "p1"]);
+  });
+
+  it("brief", () => {
+    expect(briefQueries.forPull("p1").queryKey).toEqual(["pr-brief", "p1"]);
+  });
+
+  it("project-context", () => {
+    expect(projectContextQueries.listing("r1").queryKey).toEqual(["project-context", "r1"]);
+    expect(projectContextQueries.doc("r1", "docs/a.md").queryKey).toEqual(["project-context", "r1", "doc", "docs/a.md"]);
+    expect(projectContextQueries.agent("a1", "r1").queryKey).toEqual(["agent-context", "a1", "r1"]);
+    expect(projectContextQueries.skill("s1", "r1").queryKey).toEqual(["skill-context", "s1", "r1"]);
   });
 
   it("trace", () => {

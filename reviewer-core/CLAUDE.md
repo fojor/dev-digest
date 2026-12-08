@@ -4,7 +4,7 @@
 TypeScript 5.7 · Zod 3.24 · openai SDK 4 (for OpenRouter) · vitest 2 · **npm** (package-lock.json, not pnpm)
 
 ## Commands
-- `npm run typecheck` · `npm test` · single test: `npx vitest run <path>`
+- `npm run typecheck` (src via tsconfig.json, then src + test via tsconfig.test.json) · `npm test` · single test: `npx vitest run <path>`
 - `npm run build` = typecheck only: server imports the sources directly (../reviewer-core/src)
 
 ## Map

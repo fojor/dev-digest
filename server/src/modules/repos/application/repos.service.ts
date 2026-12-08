@@ -1,7 +1,7 @@
 import { RepoNotFound } from '../../_shared/domain/errors.js';
 import type { JobScheduler } from '../../_shared/domain/jobs.js';
-import { INDEX_JOB_KIND, REFRESH_JOB_KIND } from '../../_shared/job-kinds.js';
-import { CLONE_DEPTH, CLONE_JOB_KIND } from '../domain/constants.js';
+import { CLONE_JOB_KIND, INDEX_JOB_KIND, REFRESH_JOB_KIND } from '../../_shared/job-kinds.js';
+import { CLONE_DEPTH } from '../domain/constants.js';
 import { InvalidRepoUrl } from '../domain/errors.js';
 import { canonicalCloneUrl, isValidRepoRef, parseRepoUrl } from '../domain/policies.js';
 import type { RepoCloner, ReposRepository } from '../domain/ports.js';

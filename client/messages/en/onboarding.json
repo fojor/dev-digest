@@ -1,18 +1,76 @@
 {
   "title": "Onboarding Tour",
-  "sections": "Sections",
-  "sectionCount": "{count} sections",
+  "headingPrefix": "Onboarding for ",
+  "subtitle": "Generated from index of {count, number} files · last refreshed {ago}",
+  "partialSuffix": " · partial index",
+  "ago": {
+    "now": "just now",
+    "minutes": "{n}m ago",
+    "hours": "{n}h ago",
+    "days": "{n}d ago"
+  },
   "regenerate": "Regenerate",
   "regenerating": "Regenerating…",
-  "unknownError": "Unknown error",
   "generate": {
     "title": "Generate onboarding tour",
-    "body": "DevDigest indexes the repo and specs, then writes a 5-section guided tour: overview, architecture, key modules, getting started, and conventions & gotchas.",
+    "body": "DevDigest writes a five-section tour of this repository: Architecture overview, Critical paths, How to run locally, Guided reading path and First tasks.",
     "cta": "Generate onboarding tour",
     "generating": "Generating…"
   },
   "loadError": {
     "title": "Couldn’t load the onboarding tour"
+  },
+  "onThisPage": "On this page",
+  "sections": {
+    "architecture": "Architecture overview",
+    "criticalPaths": "Critical paths",
+    "runLocally": "How to run locally",
+    "readingPath": "Guided reading path",
+    "firstTasks": "First tasks"
+  },
+  "toggleSection": "Collapse or expand {section}",
+  "diagramUnavailable": "Diagram not available for this tour.",
+  "diagramKind": {
+    "code": "code",
+    "external": "external service"
+  },
+  "diagramAlt": "Components: {components}. Connections: {connections}.",
+  "open": "Open",
+  "copy": "Copy command {n}",
+  "copied": "Copied",
+  "runHint": "Commands are copied from the repository. Check them before you run them.",
+  "sourceFile": "from {path}",
+  "empty": {
+    "runLocally": "No run instructions found in this repository.",
+    "other": "Not enough information in this repository for this section."
+  },
+  "sectionFailed": "This section could not be generated. Try Regenerate.",
+  "firstTasks": {
+    "run": "Run the project locally using the steps in How to run locally.",
+    "test": "Run the project's tests and check that they pass.",
+    "read": "Read the first three files of the Guided reading path.",
+    "pr": "Make a small change on a new branch and open a pull request."
+  },
+  "notReady": "Repository is not ready yet",
+  "nothingToTour": "Nothing to tour: no source files were indexed in this repository.",
+  "noApiKey": "Add an API key for {provider} in Settings to generate the tour.",
+  "noApiKeyLink": "Settings → API Keys",
+  "providers": {
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
+    "openrouter": "OpenRouter"
+  },
+  "changed": "This repository has changed since the tour was generated.",
+  "generationError": "Couldn’t generate the onboarding tour: {reason}",
+  "tryAgain": "Try again",
+  "errors": {
+    "timeout": "The model took too long to answer.",
+    "no_credentials": "No API key is configured for the model provider.",
+    "model_unavailable": "The model provider could not be reached.",
+    "unreadable_answer": "The model’s answer could not be read.",
+    "no_usable_sections": "The model did not return anything usable.",
+    "interrupted": "The generation was interrupted by a server restart.",
+    "internal_error": "An unexpected error occurred."
   },
   "addRepo": {
     "close": "Close",

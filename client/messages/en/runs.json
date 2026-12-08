@@ -34,7 +34,12 @@
       "memoryPulled": "Memory pulled",
       "specsRead": "Specs read",
       "items": "{count, plural, one {# item} other {# items}}",
-      "none": "none"
+      "none": "none",
+      "skipped": "Skipped",
+      "specTokens": "{count, plural, one {# token} other {# tokens}}",
+      "specAgent": "agent",
+      "specVia": "via {skill}",
+      "specsTotal": "Total: {count, plural, one {# token} other {# tokens}}"
     },
     "stat": {
       "duration": "DURATION",
@@ -47,7 +52,7 @@
       "skills": "Skills (dynamic)",
       "memory": "Memory (dynamic)",
       "repoMap": "Repo skeleton — repo-intel (dynamic)",
-      "specs": "Project context (dynamic)",
+      "specs": "Project context — attached specs (untrusted)",
       "callers": "Callers of changed symbols — repo-intel (dynamic)",
       "user": "User / diff (dynamic)",
       "copy": "Copy",
@@ -60,6 +65,16 @@
       "args": "args",
       "result": "result",
       "previewTruncated": "(preview truncated)"
+    },
+    "skipReasons": {
+      "not_found": "not found at PR head",
+      "outside_roots": "outside the context roots",
+      "not_text": "cannot be read as text",
+      "not_regular_file": "not a regular file",
+      "too_large": "too large to read",
+      "invalid_path": "invalid path",
+      "head_unavailable": "PR head not available",
+      "unknown": "could not be read"
     }
   },
   "drawer": {

@@ -28,6 +28,43 @@ export const RunEvent = z.object({
 });
 export type RunEvent = z.infer<typeof RunEvent>;
 
+// ---- Project context used by a run (kept here so this file imports only zod) ----
+
+/** Why a document was not read / not listed as readable. */
+export const ContextSkipReason = z.enum([
+  'not_found',
+  'outside_roots',
+  'not_text',
+  'not_regular_file',
+  'too_large',
+  'invalid_path',
+  'head_unavailable',
+]);
+export type ContextSkipReason = z.infer<typeof ContextSkipReason>;
+
+export const RunProjectContextDoc = z.object({
+  path: z.string(),
+  tokens: z.number().int(),
+  origin: z.enum(['agent', 'skill']),
+  skill_name: z.string().nullable(),
+});
+export type RunProjectContextDoc = z.infer<typeof RunProjectContextDoc>;
+
+export const RunProjectContextSkip = z.object({
+  path: z.string(),
+  reason: ContextSkipReason,
+  origin: z.enum(['agent', 'skill']),
+  skill_name: z.string().nullable(),
+});
+export type RunProjectContextSkip = z.infer<typeof RunProjectContextSkip>;
+
+export const RunProjectContext = z.object({
+  total_tokens: z.number().int(),
+  docs: z.array(RunProjectContextDoc),
+  skipped: z.array(RunProjectContextSkip),
+});
+export type RunProjectContext = z.infer<typeof RunProjectContext>;
+
 export const ToolCall = z.object({
   tool: z.string(),
   args: z.string(),
@@ -89,6 +126,8 @@ export const RunTrace = z.object({
   raw_output: z.string(),
   memory_pulled: z.array(MemoryPulled),
   specs_read: z.array(z.string()),
+  /** Project-context docs attached to this run (absent on old traces / nothing attached). */
+  project_context: RunProjectContext.nullish(),
   log: z.array(RunLogLine),
 });
 export type RunTrace = z.infer<typeof RunTrace>;

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fails when the two vendored copies of the Zod contracts differ.
+# Fails when the two vendored copies of the Zod contracts differ, or when client
+# code imports a value from a contract file that imports more than zod.
 # server/src/vendor/shared is the source of truth; sync with:
 #   cp -R server/src/vendor/shared/. client/src/vendor/shared/
 set -euo pipefail
@@ -9,3 +10,4 @@ if ! diff -r server/src/vendor/shared client/src/vendor/shared; then
   exit 1
 fi
 echo "vendored contracts in sync"
+node scripts/check-contract-runtime-imports.mjs

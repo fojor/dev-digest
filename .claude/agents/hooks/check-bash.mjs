@@ -14,11 +14,14 @@
 // | K3a | pnpm exec vitest run test/architecture.test.ts (exact)      |  ✓   |   ✓    |  ✓   |
 // | K3b | pnpm exec vitest run <vitest args>                          |  —   |   ✓    |  ✓   |
 // | K4  | [bash] [./|/abs/]scripts/check-contracts.sh                 |  ✓   |   ✓    |  ✓   |
-// | K5  | pnpm typecheck · npx -y pnpm@10 typecheck · npm run typecheck|  —   |   ✓    |  ✓   |
-// | K6  | npx -y pnpm@10 test|vitest run … · npm test [-- …] · npx vitest run … | — | ✓ |  ✓   |
+// | K5  | pnpm [-s] typecheck · npx -y pnpm@10 [-s] typecheck · npm run typecheck|  —   |   ✓    |  ✓   |
+// | K6  | npx -y pnpm@10 test|[exec] vitest run … · npm test [-- …] · npx vitest run … | — | ✓ |  ✓   |
 // | K7  | npx tsc --noEmit -p <temp-dir *.json>                       |  —   |   —    |  ✓   |
 // | K8  | cd <dir>                                                    |  ✓   |   ✓    |  ✓   |
+// | K9  | curl GET http://127.0.0.1:<port>/… or http://localhost:<port>/… |  —   |   ✓    |  —   |
 //
+// curl flags: -s -S -f -i -L --silent --show-error --fail --include --max-time <n> -w <fmt>,
+// -o /dev/null only. No method, body, header, upload or config flags: GET probes of the local dev API.
 // Vitest args: positional filters, --exclude <glob>, -t/--testNamePattern <pat>,
 // --reporter <default|verbose|dot|basic>, --bail <n>, --no-file-parallelism, --passWithNoTests, --silent.
 // Run the table: node --test '.claude/agents/hooks/test/*.test.mjs'
@@ -34,7 +37,7 @@ export const AGENTS = { arch: 'architecture-reviewer', verify: 'plan-verifier', 
 
 export const PROFILES = {
   arch: ['K1', 'K2', 'K3a', 'K4', 'K8'],
-  verify: ['K1', 'K2', 'K3a', 'K3b', 'K4', 'K5', 'K6', 'K8'],
+  verify: ['K1', 'K2', 'K3a', 'K3b', 'K4', 'K5', 'K6', 'K8', 'K9'],
   test: ['K1', 'K2', 'K3a', 'K3b', 'K4', 'K5', 'K6', 'K7', 'K8'],
 };
 
@@ -90,6 +93,13 @@ function checkArgs(args, spec, tool) {
   return null;
 }
 
+const CURL_FLAGS = {
+  '-s': null, '--silent': null, '-S': null, '--show-error': null, '-f': null, '--fail': null,
+  '-i': null, '--include': null, '-L': null, '--max-time': /^\d+$/, '-w': /.+/, '--write-out': /.+/,
+  '-o': ['/dev/null'], '--output': ['/dev/null'],
+};
+const LOCAL_URL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/;
+
 const startsWith = (w, prefix) => prefix.every((p, i) => w[i] === p);
 
 function realTempRoots() {
@@ -143,16 +153,18 @@ function matchCheckForm(w, allowed) {
   }
   // K5 typecheck
   const joined = w.join(' ');
-  if (['pnpm typecheck', 'npx -y pnpm@10 typecheck', 'npm run typecheck'].includes(joined)) {
+  if (['pnpm typecheck', 'pnpm -s typecheck', 'npx -y pnpm@10 typecheck', 'npx -y pnpm@10 -s typecheck',
+    'npm run typecheck'].includes(joined)) {
     return { form: 'K5', reason: null };
   }
   // K6 test runners
   if (startsWith(w, ['npx', '-y', 'pnpm@10', 'test'])) {
     return { form: 'K6', reason: checkArgs(w.slice(4), VITEST_FLAGS, 'vitest') };
   }
-  if (startsWith(w, ['npx', '-y', 'pnpm@10', 'vitest'])) {
-    if (w[4] !== 'run') return { form: 'K6', reason: "'vitest' without 'run' starts watch mode" };
-    return { form: 'K6', reason: checkArgs(w.slice(5), VITEST_FLAGS, 'vitest') };
+  if (startsWith(w, ['npx', '-y', 'pnpm@10', 'vitest']) || startsWith(w, ['npx', '-y', 'pnpm@10', 'exec', 'vitest'])) {
+    const at = w[3] === 'exec' ? 5 : 4; // index of 'run'
+    if (w[at] !== 'run') return { form: 'K6', reason: "'vitest' without 'run' starts watch mode" };
+    return { form: 'K6', reason: checkArgs(w.slice(at + 1), VITEST_FLAGS, 'vitest') };
   }
   if (startsWith(w, ['npm', 'test'])) {
     const rest = w.slice(2);
@@ -162,6 +174,20 @@ function matchCheckForm(w, allowed) {
   if (startsWith(w, ['npx', 'vitest'])) {
     if (w[2] !== 'run') return { form: 'K6', reason: "'vitest' without 'run' starts watch mode" };
     return { form: 'K6', reason: checkArgs(w.slice(3), VITEST_FLAGS, 'vitest') };
+  }
+  // K9 curl GET to the local dev servers
+  if (w[0] === 'curl') {
+    const args = w.slice(1);
+    const flagReason = checkArgs(args, CURL_FLAGS, 'curl');
+    if (flagReason) return { form: 'K9', reason: flagReason };
+    const urls = [];
+    for (let i = 0; i < args.length; i += 1) {
+      if (args[i].startsWith('-')) { if (CURL_FLAGS[args[i]] !== null && !args[i].includes('=')) i += 1; continue; }
+      urls.push(args[i]);
+    }
+    if (urls.length === 0) return { form: 'K9', reason: "'curl' needs a URL" };
+    const bad = urls.find((u) => !LOCAL_URL.test(u));
+    return { form: 'K9', reason: bad ? `'curl' may only GET http://127.0.0.1:<port> or http://localhost:<port> (got '${bad}')` : null };
   }
   // K7 throwaway tsc
   if (startsWith(w, ['npx', 'tsc'])) {
@@ -202,8 +228,10 @@ if (isMain(import.meta.url)) {
   const profile = process.argv[2];
   const agent = AGENTS[profile] ?? `unknown profile '${profile ?? ''}'`;
   const checks = profile === 'arch'
-    ? 'eslint, depcruise, architecture test, check-contracts'
-    : 'eslint, depcruise, architecture test, check-contracts, typecheck, vitest run';
+    ? 'eslint, depcruise, architecture test, check-contracts; no ( … ) subshells — run each command plainly and pipe to tail/head'
+    : profile === 'verify'
+      ? 'eslint, depcruise, architecture test, check-contracts, typecheck, vitest run, curl GET to localhost; no output redirection, ( … ) subshells, $?, loops or xargs — run each command plainly and pipe to tail/head'
+      : 'eslint, depcruise, architecture test, check-contracts, typecheck, vitest run';
   const msg = (reason) => `${agent} may run only read-only commands and the documented checks (${checks}): ${reason}.`;
   try {
     const input = await readStdinJson();

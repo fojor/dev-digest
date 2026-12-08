@@ -3,7 +3,13 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { SectionLabel, Button, type Severity } from "@devdigest/ui";
-import { DiffViewer, type DiffCommentApi, type DiffFinding, type DiffFindingsApi } from "@/components/diff-viewer";
+import {
+  DiffViewer,
+  type DiffCommentApi,
+  type DiffFinding,
+  type DiffFindingsApi,
+  type DiffFocus,
+} from "@/components/diff-viewer";
 import { usePrComments, useCreatePrComment, usePrReviews, usePrSmartDiff, useFindingAction } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
 import type { PrFile, SmartDiffRole } from "@devdigest/shared";
@@ -31,13 +37,27 @@ interface DiffTabProps {
   headSha?: string | null;
   /** Sticky offset of the group headers = height of the sticky PR header. */
   stickyTop?: number;
+  /** Deep link target (file and optional new-side line): open that file, scroll to it, highlight the line. */
+  focus?: { path: string; line: number | null } | null;
+  /** Called once the focused file has applied the focus (the caller clears it from the URL). */
+  onFocusApplied?: () => void;
 }
 
-export function DiffTab({ prId, filesCount, files, canComment, repoFullName, headSha, stickyTop }: DiffTabProps) {
+export function DiffTab({
+  prId,
+  filesCount,
+  files,
+  canComment,
+  repoFullName,
+  headSha,
+  stickyTop,
+  focus,
+  onFocusApplied,
+}: DiffTabProps) {
   const t = useTranslations("prReview");
   const { data: comments } = usePrComments(prId);
   const { data: reviews } = usePrReviews(prId);
-  const { data: smartDiff } = usePrSmartDiff(prId);
+  const { data: smartDiff, isLoading: smartDiffLoading } = usePrSmartDiff(prId);
   const create = useCreatePrComment(prId);
   const action = useFindingAction();
   // Comments and finding cards start shown; "Hide comments" collapses them to
@@ -112,6 +132,19 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
   const groups = smartDiff ? groupFiles(files, smartDiff) : null;
   const toggleCount = commentCount + activeFindings;
 
+  // The focus is handed to the viewers only once the final file list is on screen
+  // (Smart Diff settled, or the original order), so the focused card mounts once.
+  const listSettled = order === "original" || !smartDiffLoading;
+  const diffFocus: DiffFocus | undefined =
+    focus && listSettled
+      ? {
+          path: focus.path,
+          line: focus.line,
+          lineNote: focus.line != null ? t("diffTab.focusLineNotInDiff", { line: focus.line }) : "",
+          scrollMarginTop: (stickyTop ?? 0) + 48,
+        }
+      : undefined;
+
   return (
     <section>
       <SectionLabel
@@ -183,6 +216,8 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
                     commenting={commenting}
                     findings={findings}
                     defaultCollapsed={COLLAPSED_ROLES.has(g.role)}
+                    focus={diffFocus}
+                    onFocusApplied={onFocusApplied}
                   />
                 )}
               </section>
@@ -190,7 +225,13 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
           })}
         </div>
       ) : (
-        <DiffViewer files={files} commenting={commenting} findings={findings} />
+        <DiffViewer
+          files={files}
+          commenting={commenting}
+          findings={findings}
+          focus={diffFocus}
+          onFocusApplied={onFocusApplied}
+        />
       )}
     </section>
   );

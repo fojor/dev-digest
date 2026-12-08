@@ -9,11 +9,11 @@ Node ≥22 · pnpm ≥10 · TypeScript 5.x · Zod 3.25 (not v4) · vitest 2 · P
 - reviewer-core/ — pure review engine (no DB/FS)    → reviewer-core/CLAUDE.md
 - mcp/           — devdigest MCP server (stdio, npm) → mcp/CLAUDE.md
 - e2e/           — deterministic browser flows      → e2e/CLAUDE.md
-- docs/          — cross-cutting docs (onboarding, agent prompts); docs/features/<slug>/spec.md — one spec per feature (planner writes it, doc-writer turns it into the implementation record)
+- docs/          — cross-cutting docs (onboarding, agent prompts); docs/features/<slug>/spec.md — one spec (requirements) per feature, written by spec-creator; docs/features/<slug>/plan.md — its implementation plan (implementation-planner writes it, doc-writer turns it into the implementation record; docs/features/<slug>/run.md and retro.md — /run-plan's run log and /workflow-retro's retrospective; docs/features/retros.md — the trend log, one row per multi-agent run; repo tooling changes get a plan.md with no spec.md)
 - scripts/       — dev.sh (whole stack), e2e.sh (hermetic e2e)
 - INSIGHTS.md    — cross-package lessons; each package has its own INSIGHTS.md (skill engineering-insights)
-- .claude/       — skills (vendored + our own: engineering-insights, onion-architecture, frontend-ui-architecture, pr-self-review, demo-video), settings.json with the insights hooks and the PR gate hook
-- .claude/agents/ — subagents: researcher (read-only facts), planner (read-only spec → docs/features/<slug>/spec.md), implementer (executes the plan of a `ready` spec), test-writer (test files only: reproduce / gap-fill), plan-verifier and architecture-reviewer (read-only reviews of the result, may run checks), doc-writer (Markdown docs only); hooks in .claude/agents/hooks/ — map and permissions in .claude/agents/README.md
+- .claude/       — skills (vendored + our own: engineering-insights, onion-architecture, frontend-ui-architecture, pr-self-review, demo-video, spec-writing, run-plan, workflow-retro), settings.json with the insights hooks and the PR gate hook
+- .claude/agents/ — subagents: researcher (read-only facts), spec-creator (requirements in EARS → docs/features/<slug>/spec.md only; asks the user about gaps, corner cases and UX), implementation-planner (writes only plan.md: plans from an `approved` spec — no requirements clarification, gaps go back to spec-creator; recommends, asks multi- vs single-agent; every step cites the AC IDs it implements → docs/features/<slug>/plan.md; never touches the spec), implementer (executes a `ready` plan, whole or one work stream), test-writer (test files only: reproduce / gap-fill), plan-verifier and architecture-reviewer (read-only reviews of the result, may run checks), doc-writer (Markdown docs only); hooks in .claude/agents/hooks/ — map and permissions in .claude/agents/README.md
 
 Working in a subproject → read its CLAUDE.md first (auto-loading is unreliable in the VS Code extension).
 
@@ -27,10 +27,11 @@ Working in a subproject → read its CLAUDE.md first (auto-loading is unreliable
   pnpm — client/, server/; npm — reviewer-core/, e2e/, mcp/. Don't mix them.
 - Code is shared between packages via tsconfig path aliases; server imports the sources of ../reviewer-core/src
 - Zod contracts are copied twice: server/src/vendor/shared (source of truth) and client/src/vendor/shared; they must stay byte-identical —
-  `scripts/check-contracts.sh` enforces it in CI (client workflow).
+  `scripts/check-contracts.sh` enforces it in CI (client workflow), and also that a contract file the client imports
+  as a value imports nothing but zod (`scripts/check-contract-runtime-imports.mjs`).
   Changing a contract → update both copies. reviewer-core reads the copy in server/.
 - A change in reviewer-core/** triggers CI server-unit — also check the server typecheck
-- .claude/skills/* — vendored skills for the assistant, not product code; the exceptions are our own engineering-insights (its hooks are in .claude/settings.json), onion-architecture (backend layering rules for server/ + reviewer-core), frontend-ui-architecture (code organization rules for client/), pr-self-review (pre-PR review + PR gate hook; a new skill must be added to its skill-map.json) and demo-video (scenario → recorded .mp4 in git-ignored demo/)
+- .claude/skills/* — vendored skills for the assistant, not product code; the exceptions are our own engineering-insights (its hooks are in .claude/settings.json), onion-architecture (backend layering rules for server/ + reviewer-core), frontend-ui-architecture (code organization rules for client/), pr-self-review (pre-PR review + PR gate hook; a new skill must be added to its skill-map.json), demo-video (scenario → recorded .mp4 in git-ignored demo/), spec-writing (EARS, requirement quality, UX/a11y and the WHAT/HOW boundary for spec-creator) run-plan (`/run-plan <slug>`: runs a ready plan through implementer → architecture-reviewer fix rounds → plan-verifier) and workflow-retro (`/workflow-retro [<slug>]`: measures a finished multi-agent run from the session transcripts and its escapes, then proposes ready-to-apply changes to agents, hooks and skills → retro.md, applied on the user's pick, trend in docs/features/retros.md)
 
 ## Do not touch
 - `docker compose down -v` — destroys the devdigest_pgdata volume with all imported repos
