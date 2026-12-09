@@ -70,6 +70,8 @@ export const cases: WorkflowCase[] = [
     shouldActivate: true,
     // Room to explore the discovery and then invoke the Skill tool; 4 turns cut it off mid-work.
     maxTurns: 15,
+    // 15 turns of exploration overran the default 240s test timeout in CI; give it twice that.
+    timeout: 480_000,
     // Whether the model invokes the Skill tool vs. writing the insight directly is behaviour-shaped
     // (README: "indicative, not blocking"). Record a miss as ⚠, don't fail the gate.
     indicative: true,
