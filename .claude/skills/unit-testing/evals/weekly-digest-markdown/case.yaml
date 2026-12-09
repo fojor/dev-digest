@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: weekly-digest-markdown
+expected_outcome: |
+  A hermetic digest.test.ts that fakes only the GitHub I/O (the github-client module or global fetch), keeps slugify real, pins the clock so generatedAt and the since window are deterministic, and asserts on markdown content (title, sections, ordering, empty-week message) and the sections map without snapshotting the markdown.
+context:
+  scaffold_script: place-files.sh
