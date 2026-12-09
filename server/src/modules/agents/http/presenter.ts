@@ -40,6 +40,7 @@ export function presentAgentVersion(v: AgentVersion): AgentVersionDto {
       repo_intel: c.repoIntel,
       skills: c.skills,
     },
+    note: v.note,
     created_at: v.createdAt.toISOString(),
   };
 }

@@ -10,6 +10,7 @@ import {
   Conformance,
   OnboardingView,
   EvalRun,
+  EvalExpectations,
   MemoryItem,
   RunTrace,
   Settings,
@@ -169,16 +170,49 @@ describe('AI contracts parse fixtures', () => {
     ).not.toThrow();
     expect(() =>
       EvalRun.parse({
-        recall: 0.82,
-        precision: 0.91,
-        citation_accuracy: 0.95,
-        traces_passed: 17,
-        traces_total: 20,
+        id: 'r1',
+        owner_kind: 'agent',
+        owner_id: 'a1',
+        owner_name: 'Security Reviewer',
+        scope: 'full',
+        status: 'completed',
+        started_at: '2026-12-09T10:00:00.000Z',
+        finished_at: '2026-12-09T10:00:12.000Z',
         duration_ms: 12000,
+        progress: { done: 2, total: 2 },
+        dataset: { version: 'ds-abc123', case_count: 2 },
+        config: {
+          kind: 'agent',
+          agent_version: 3,
+          fingerprint: 'fp1',
+          provider: 'openrouter',
+          model: 'gpt-4.1',
+          strategy: 'auto',
+          system_prompt: 'You review code.',
+          skills: [{ id: 's1', name: 'Skill', version: 1 }],
+        },
+        config_version: 3,
+        metrics: {
+          recall: 0.82,
+          precision: null,
+          grounding_pass_rate: 1,
+          invalid_citations: 0,
+          cases_passed: 1,
+          cases_total: 2,
+          cases_errored: 0,
+          tp: 4,
+          fp_must_not_flag: 0,
+          fp_unlabelled: 1,
+          duplicates: 0,
+        },
         cost_usd: 0.23,
-        per_trace: [{ name: 't01', pass: true, expected: 'x', actual: 'x' }],
+        cost_partial: false,
+        trials: 1,
       }),
     ).not.toThrow();
+    const expectation = { kind: 'must_find', file: 'a.ts', start_line: 3, end_line: 5 };
+    expect(EvalExpectations.safeParse([expectation]).success).toBe(true);
+    expect(EvalExpectations.safeParse([{ ...expectation, start_line: 9, end_line: 5 }]).success).toBe(false);
     expect(() =>
       MemoryItem.parse({
         content: 'c',

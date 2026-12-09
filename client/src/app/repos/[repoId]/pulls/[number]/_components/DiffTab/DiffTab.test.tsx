@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PrFile } from "@devdigest/shared";
 import prReview from "../../../../../../../../messages/en/prReview.json";
 import shell from "../../../../../../../../messages/en/shell.json";
+import evalCases from "../../../../../../../../messages/en/evalCases.json";
 import { DiffTab } from "./DiffTab";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -64,6 +65,7 @@ beforeEach(() => {
     if (url.endsWith("/smart-diff")) return json(smartDiff);
     if (url.endsWith("/reviews")) return json(reviews);
     if (url.endsWith("/comments")) return json([]);
+    if (url.includes("/eval-cases/links")) return json([]);
     return json({});
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -77,7 +79,7 @@ function mount() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+      <NextIntlClientProvider locale="en" messages={{ prReview, shell, evalCases }}>
         <DiffTab prId="p1" filesCount={files.length} files={files} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
@@ -195,7 +197,7 @@ describe("DiffTab smart diff", () => {
       const url = String(input);
       if (url.endsWith("/smart-diff")) return json(twoInCore);
       if (url.endsWith("/reviews")) return json(reviews);
-      return json(url.endsWith("/comments") ? [] : {});
+      return json(url.endsWith("/comments") || url.includes("/eval-cases/links") ? [] : {});
     });
     reviews = reviewWith([finding(), finding({ id: "f2", severity: "WARNING", file: "test/a.test.ts" })]);
     mount();
@@ -224,7 +226,7 @@ describe("DiffTab focus (deep link)", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
       <QueryClientProvider client={qc}>
-        <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+        <NextIntlClientProvider locale="en" messages={{ prReview, shell, evalCases }}>
           <DiffTab
             prId="p1"
             filesCount={files.length}

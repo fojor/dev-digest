@@ -1,0 +1,62 @@
+{
+  "crumb": {
+    "lab": "Skills Lab",
+    "dashboard": "Eval Dashboard"
+  },
+  "title": "Eval Dashboard",
+  "subtitle": "Regression harness across all reviewer agents · pick an agent to see its runs",
+  "loading": "Loading eval dashboard…",
+  "loadError": "Could not load the eval dashboard",
+  "agentsSection": "Agents",
+  "skillsSection": "Skills",
+  "recentRuns": "Recent eval runs · all agents",
+  "emptyAgents": "No agents have eval cases yet.",
+  "emptySkills": "No skills have eval cases yet.",
+  "emptyRuns": "No eval runs yet.",
+  "runAll": "Run all agents",
+  "runAllRunning": "Starting…",
+  "runAllFailed": "Could not start the runs: {message}",
+  "runAllSummary": "{started, plural, one {# run started} other {# runs started}} · {skipped, plural, one {# agent skipped} other {# agents skipped}}",
+  "skipped": "{name}: {reason}",
+  "skipReason": {
+    "disabled": "agent is disabled",
+    "no_confirmed_cases": "no confirmed cases",
+    "active_run": "a run is already in progress"
+  },
+  "card": {
+    "open": "Open eval results for {name}",
+    "lastRun": "Last run {version} · {time} · {passed}/{total} pass",
+    "neverRun": "Never run",
+    "recall": "Recall",
+    "precision": "Prec",
+    "citation": "Cite",
+    "sparkline": "Recall trend for {name}"
+  },
+  "table": {
+    "caption": "Recent eval runs across all agents and skills",
+    "owner": "Owner",
+    "ranAt": "Ran at",
+    "version": "Version",
+    "status": "Status",
+    "recall": "Recall",
+    "precision": "Prec",
+    "citation": "Cite",
+    "passed": "Passed",
+    "skillLabel": "skill"
+  },
+  "status": {
+    "queued": "Queued",
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed"
+  },
+  "owner": {
+    "back": "All agents",
+    "backSkills": "All skills",
+    "switcher": "Switch {kind}",
+    "kindAgent": "agent",
+    "kindSkill": "skill",
+    "subtitle": "Regression harness · {runs, plural, one {# run} other {# runs}} on the {cases}-case set",
+    "loadError": "Could not load this {kind}"
+  }
+}

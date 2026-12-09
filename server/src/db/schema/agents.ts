@@ -46,6 +46,8 @@ export const agentVersions = pgTable(
       .references(() => agents.id, { onDelete: 'cascade' }),
     version: integer('version').notNull(),
     configJson: jsonb('config_json').notNull(),
+    // Why this version exists, e.g. "Promoted from v3" (eval pipeline).
+    note: text('note'),
     createdAt: now(),
   },
   (t) => ({ pk: primaryKey({ columns: [t.agentId, t.version] }) }),

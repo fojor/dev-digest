@@ -141,6 +141,20 @@
       "when": 1796419260652,
       "tag": "0019_flashy_darkhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796838569924,
+      "tag": "0020_awesome_nightshade",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796838574823,
+      "tag": "0021_demonic_namorita",
+      "breakpoints": true
     }
   ]
 }

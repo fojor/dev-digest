@@ -1,0 +1,35 @@
+import type { CSSProperties } from "react";
+
+export const s = {
+  card: {
+    background: "var(--bg-elevated)",
+    border: "1px solid var(--border)",
+    borderRadius: 9,
+    padding: 18,
+  } satisfies CSSProperties,
+  head: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" } satisfies CSSProperties,
+  title: { fontSize: 12, fontWeight: 600, letterSpacing: "0.08em", color: "var(--text-muted)" } satisfies CSSProperties,
+  controls: { display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" } satisfies CSSProperties,
+  legend: { display: "flex", gap: 14, fontSize: 12.5, color: "var(--text-muted)" } satisfies CSSProperties,
+  legendItem: { display: "inline-flex", alignItems: "center", gap: 6 } satisfies CSSProperties,
+  swatch: { width: 12, height: 2, display: "inline-block" } satisfies CSSProperties,
+  windows: { display: "inline-flex", gap: 4 } satisfies CSSProperties,
+  plot: { position: "relative", marginTop: 12 } satisfies CSSProperties,
+  svg: { width: "100%", height: "auto", display: "block", overflow: "visible" } satisfies CSSProperties,
+  tooltip: {
+    position: "absolute",
+    top: 0,
+    zIndex: 5,
+    minWidth: 220,
+    maxWidth: 300,
+    padding: "10px 12px",
+    background: "var(--bg-elevated)",
+    border: "1px solid var(--border)",
+    borderRadius: 8,
+    fontSize: 12.5,
+    lineHeight: 1.5,
+    boxShadow: "0 6px 20px rgba(0,0,0,.35)",
+    pointerEvents: "none",
+  } satisfies CSSProperties,
+  tooltipWarn: { color: "var(--warn, #f59e0b)", marginTop: 4 } satisfies CSSProperties,
+};

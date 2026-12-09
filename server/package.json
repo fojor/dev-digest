@@ -13,6 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "db:seed:eval": "tsx src/db/seed-eval.ts",
+    "verify:l06": "vitest run test/eval-",
     "lint": "eslint ."
   },
   "dependencies": {

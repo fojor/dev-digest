@@ -8,6 +8,7 @@ import { Toggle, EmptyState } from "@devdigest/ui";
 import type { FindingRecord, Severity } from "@devdigest/shared";
 import { FindingCard } from "../FindingCard";
 import { useFindingAction } from "@/lib/hooks/reviews";
+import { useEvalCaseLinks } from "@/lib/hooks/eval";
 import { KEY_TO_ACTION } from "./constants";
 import { applyConfidence, countBySeverity, visibleFindings } from "./helpers";
 import { SeverityCounters } from "./SeverityCounters";
@@ -18,14 +19,19 @@ export function FindingsPanel({
   prId,
   repoFullName,
   headSha,
+  agentId,
 }: {
   findings: FindingRecord[];
   prId: string;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Agent of the review these findings belong to; null when it was deleted (eval action). */
+  agentId?: string | null;
 }) {
   const t = useTranslations("prReview");
   const action = useFindingAction();
+  const links = useEvalCaseLinks(React.useMemo(() => findings.map((f) => f.id), [findings]));
+  const linkByFinding = React.useMemo(() => new Map((links.data ?? []).map((l) => [l.finding_id, l])), [links.data]);
   const [hideLow, setHideLow] = React.useState(false);
 
   const [sevFilter, setSevFilter] = React.useState<Severity | null>(null);
@@ -93,6 +99,8 @@ export function FindingsPanel({
               pending={action.isPending}
               repoFullName={repoFullName}
               headSha={headSha}
+              agentId={agentId}
+              evalLink={linkByFinding.get(f.id)}
               onAction={(act) => action.mutate({ findingId: f.id, action: act, prId })}
             />
           ))

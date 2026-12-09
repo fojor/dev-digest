@@ -14,6 +14,7 @@ import blast from './blast/index.js';
 import brief from './brief/index.js';
 import projectContext from './project-context/index.js';
 import onboarding from './onboarding/index.js';
+import evalModule from './eval/index.js';
 
 /**
  * Module registry. Each feature module is a Fastify plugin — legacy modules
@@ -45,4 +46,5 @@ export const modules: Record<string, FastifyPluginAsync> = {
   brief,
   projectContext,
   onboarding,
+  eval: evalModule,
 };

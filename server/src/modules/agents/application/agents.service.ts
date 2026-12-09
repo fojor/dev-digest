@@ -4,6 +4,7 @@ import {
   INITIAL_AGENT_VERSION,
   applyAgentPatch,
   configSnapshotOf,
+  promotedAgent,
 } from '../domain/policies.js';
 import type {
   AgentsRepository,
@@ -15,6 +16,7 @@ import type {
   AgentPatch,
   AgentVersion,
   NewAgent,
+  PromoteTarget,
   SkillLink,
   SkillLinkInput,
 } from '../domain/types.js';
@@ -82,6 +84,35 @@ export class AgentsService {
         await agents.appendVersion(id, saved.version, configSnapshotOf(saved, skillIds));
       }
       return saved;
+    });
+  }
+
+  /**
+   * Apply a target config (an eval promotion) as a new version: the version
+   * always advances, the skill set is replaced in the given order (all
+   * enabled) and the snapshot carries `note`. One transaction.
+   */
+  promote(
+    workspaceId: string,
+    agentId: string,
+    target: PromoteTarget,
+    note: string,
+  ): Promise<{ version: number }> {
+    return this.d.uow.run(async ({ agents }) => {
+      const current = await agents.getById(workspaceId, agentId);
+      if (!current) throw new AgentNotFound();
+      const saved = await agents.save(promotedAgent(current, target));
+      await agents.setSkills(
+        agentId,
+        target.skillIds.map((skillId) => ({ skillId, enabled: true })),
+      );
+      await agents.appendVersion(
+        agentId,
+        saved.version,
+        configSnapshotOf(saved, target.skillIds),
+        note,
+      );
+      return { version: saved.version };
     });
   }
 

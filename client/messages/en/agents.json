@@ -122,5 +122,12 @@
     "noRepo": "Select a repository to attach project documents.",
     "loadError": "Could not load this agent's project context.",
     "saveError": "Could not save the attached documents."
+  },
+  "evalsTab": {
+    "metrics": "Eval metrics",
+    "cases": "Eval cases",
+    "passing": "{passed} / {total} passing",
+    "runAll": "Run all evals",
+    "dashboard": "View full dashboard →"
   }
 }

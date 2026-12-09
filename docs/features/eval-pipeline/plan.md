@@ -1,6 +1,6 @@
 # Eval Pipeline — implementation plan
 
-Status: ready · Execution: multi-agent (W1–W9, chosen by the user 2026-12-09) · Spec: docs/features/eval-pipeline/spec.md (Spec ID eval-pipeline, approved 2026-12-09 incl. D10/D11; untracked in git — no commit yet, so no sha) · Size: L (new server module with background executor + 2 migrations + contract rewrite + 4 client surfaces: dashboard, per-owner dashboard, agent/skill Evals tabs, FindingCard action) · Packages: server, client (reviewer-core consumed unchanged) · Branch: lab-06-homework (stay on it) · Base commit: e2c5e96 · Date: 2026-12-09
+Status: in progress (S1–S17 done) · Execution: multi-agent (W1–W9, chosen by the user 2026-12-09) · Spec: docs/features/eval-pipeline/spec.md (Spec ID eval-pipeline, approved 2026-12-09 incl. D10/D11; untracked in git — no commit yet, so no sha) · Size: L (new server module with background executor + 2 migrations + contract rewrite + 4 client surfaces: dashboard, per-owner dashboard, agent/skill Evals tabs, FindingCard action) · Packages: server, client (reviewer-core consumed unchanged) · Branch: lab-06-homework (stay on it) · Base commit: e2c5e96 · Date: 2026-12-09
 
 > Why `ready` (2026-12-09): the spec is `Status: approved` (spec.md:4-5, "Так, затверджую"), after
 > spec-creator applied this plan's two spec changes as D10 (AC-74 note "Restored from v<N>") and D11
