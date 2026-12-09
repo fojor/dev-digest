@@ -1,0 +1,169 @@
+# Harness evals — skills, subagents and the live workflow (evals/).
+#
+# Runs only when the harness itself changes (.claude/**, CLAUDE.md, evals/**), or by hand.
+#
+#   changes  — maps the PR diff onto eval suites via evals/scripts/ci-detect.mjs
+#   skills   — content tier, one matrix leg per CHANGED skill        → BLOCKS the PR
+#   agents   — tool tier,    one matrix leg per CHANGED subagent     → BLOCKS the PR
+#   workflow — live-harness routing/dispatch cases                   → informational only
+#
+# Inference goes through OpenRouter (repo secret OPENROUTER_API_KEY), every tier on the cheap
+# deepseek/deepseek-v4-flash (task model and judge alike — the default judge ID is Anthropic-native
+# and OpenRouter would not resolve it):
+#   skills           → content tier speaks OpenAI format to OpenRouter directly
+#   agents, workflow → the Agent SDK only speaks the Anthropic protocol, so these jobs start the
+#                      bundled LiteLLM proxy (evals/proxy) and point OPENROUTER_BASE_URL at it
+name: evals
+
+on:
+  pull_request:
+    paths:
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'evals/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EVAL_BACKEND: openrouter
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+  EVAL_MODEL: deepseek/deepseek-v4-flash
+  EVAL_JUDGE_MODEL: deepseek/deepseek-v4-flash
+
+jobs:
+  changes:
+    name: detect changed skills & agents
+    runs-on: ubuntu-latest
+    outputs:
+      skills: ${{ steps.detect.outputs.skills }}
+      agents: ${{ steps.detect.outputs.agents }}
+      run_workflow: ${{ steps.detect.outputs.run_workflow }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Collect changed files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files="$(git diff --name-only "$BASE_SHA...$HEAD_SHA")"
+          else
+            # Manual run: treat every eval suite (and CLAUDE.md, for the workflow tier) as changed.
+            files="$(git ls-files evals/skills evals/agents; echo CLAUDE.md)"
+          fi
+          {
+            echo 'CHANGED_FILES<<__EOF__'
+            echo "$files"
+            echo '__EOF__'
+          } >> "$GITHUB_ENV"
+
+      - id: detect
+        run: node evals/scripts/ci-detect.mjs
+
+  skills:
+    name: skill evals (${{ matrix.skill }})
+    needs: changes
+    if: needs.changes.outputs.skills != '[]' && needs.changes.outputs.skills != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        skill: ${{ fromJSON(needs.changes.outputs.skills) }}
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run "skills/${{ matrix.skill }}/"
+
+  agents:
+    name: agent evals (${{ matrix.agent }})
+    needs: changes
+    if: needs.changes.outputs.agents != '[]' && needs.changes.outputs.agents != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # Tool tiers hit OpenRouter rate limits quickly — keep them sequential.
+      max-parallel: 1
+      matrix:
+        agent: ${{ fromJSON(needs.changes.outputs.agents) }}
+    env:
+      OPENROUTER_BASE_URL: http://localhost:4000
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Start LiteLLM proxy
+        run: docker compose -f proxy/docker-compose.yml up -d && pnpm proxy:wait
+      - run: pnpm exec vitest run "agents/${{ matrix.agent }}/"
+      - if: failure()
+        run: docker compose -f proxy/docker-compose.yml logs --tail 100
+      - if: always()
+        run: docker compose -f proxy/docker-compose.yml down
+
+  workflow:
+    name: workflow evals (non-blocking)
+    needs: changes
+    if: needs.changes.outputs.run_workflow == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Routing/dispatch cases are behaviour-shaped and flaky on cheap models: report, don't gate.
+    continue-on-error: true
+    env:
+      OPENROUTER_BASE_URL: http://localhost:4000
+    defaults:
+      run:
+        working-directory: evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: evals/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Start LiteLLM proxy
+        run: docker compose -f proxy/docker-compose.yml up -d && pnpm proxy:wait
+      - run: pnpm eval:workflow
+      - if: failure()
+        run: docker compose -f proxy/docker-compose.yml logs --tail 100
+      - if: always()
+        run: docker compose -f proxy/docker-compose.yml down

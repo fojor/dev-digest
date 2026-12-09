@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: session-expiry
+expected_outcome: |
+  A hermetic session.test.ts that pins the clock with fake timers and a fixed system time, covers createSession validation, isExpired at/around the boundary, refreshSession on live and expired sessions and describeRemaining, without depending on real time or random ids.
+context:
+  scaffold_script: place-files.sh

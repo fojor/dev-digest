@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: llm-review-parser
+expected_outcome: |
+  A hermetic review-summarizer.test.ts that injects a fake LLMProvider, asserts on the parsed ReviewSummary structure (fields, counts, ordering), covers fenced JSON, invalid entries being dropped, invalid JSON / missing findings throwing ReviewParseError and the empty-diff short-circuit, with a fixed clock for reviewedAt.
+context:
+  scaffold_script: place-files.sh

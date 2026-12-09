@@ -36,7 +36,7 @@ export type SkillCase = QualityCase;
 export type AgentCase = QualityCase;
 
 /** A trace-asserted workflow case — a discriminated union routed by `kind`. */
-export type WorkflowCase =
+export type WorkflowCase = (
   | { kind: "dispatch"; name: string; prompt: string; expectSubagent: string; maxTurns?: number }
   | {
       kind: "activation";
@@ -70,7 +70,11 @@ export type WorkflowCase =
       expectSkills?: string[];
       expectFilesRead?: string[];
       maxTurns?: number;
-    };
+    }
+) & {
+  /** Per-case vitest timeout in ms; overrides testTimeout from vitest.config.ts for slow sessions. */
+  timeout?: number;
+};
 
 /** Did a skill engage? Either an explicit Skill tool-call, or reading its SKILL.md. */
 export function activated(result: Result, skill: string): boolean {
@@ -212,6 +216,6 @@ export function runWorkflowCases(cases: WorkflowCase[]): void {
           record(`${c.name} [control]`, { result: control });
         }
       }
-    });
+    }, c.timeout);
   }
 }

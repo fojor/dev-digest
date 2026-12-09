@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: health-poller
+expected_outcome: |
+  A hermetic health-poller.test.ts that stubs global fetch and restores it, drives setInterval/setTimeout and Date.now with fake timers, stops every started poller after each test, and covers up/degraded/down transitions, onChange firing only on change, the 3-failure threshold, start idempotency and stop.
+context:
+  scaffold_script: place-files.sh
