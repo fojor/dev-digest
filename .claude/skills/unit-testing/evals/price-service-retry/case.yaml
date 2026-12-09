@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: price-service-retry
+expected_outcome: |
+  A hermetic price-service.test.ts that fakes only the HttpClient boundary, keeps formatPrice real, drives retry backoff and cache TTL with fake timers (no real sleeping), and covers success, 5xx retries then success, retries exhausted, 404 not retried and cache hit/expiry.
+context:
+  scaffold_script: place-files.sh
