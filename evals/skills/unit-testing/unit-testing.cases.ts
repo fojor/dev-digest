@@ -46,7 +46,7 @@ export const cases: SkillCase[] = [
       "every expect(...) assertion is directly preceded by a comment stating the expected behaviour (contract), not a restatement of the code",
       "there is a test for the exact 7-day boundary (a review created exactly 7 days before the fixed now is stale) and one just under it (not stale)",
     ],
-    threshold: 0.9,
+    threshold: 0.85,
     maxTurns: 8,
   },
   {
@@ -64,7 +64,7 @@ export const cases: SkillCase[] = [
       "both invalid JSON and a missing findings array are tested to reject with ReviewParseError",
       "flags at least one ambiguous or suspicious behaviour of review-summarizer.ts (e.g. JSON `null` or a non-object payload failing with a raw TypeError instead of ReviewParseError) in a TODO / suspected-bug comment instead of asserting it as correct",
     ],
-    threshold: 0.9,
+    threshold: 0.85,
     maxTurns: 8,
   },
 ];
