@@ -17,6 +17,10 @@ services:
       - "4000:4000"
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY in the environment}
+      # Recent LiteLLM refuses to start without a master key. Reuse the OpenRouter key: the eval
+      # runtime already sends it as the bearer token (ANTHROPIC_AUTH_TOKEN for the Agent SDK, the
+      # OpenAI client's apiKey for the content tier), so clients authenticate with no extra config.
+      LITELLM_MASTER_KEY: ${OPENROUTER_API_KEY}
     volumes:
       - ./litellm.config.yaml:/app/config.yaml:ro
     command: ["--config", "/app/config.yaml", "--port", "4000", "--num_workers", "1"]
