@@ -7,12 +7,12 @@
 #   agents   — tool tier,    one matrix leg per CHANGED subagent     → BLOCKS the PR
 #   workflow — live-harness routing/dispatch cases                   → informational only
 #
-# Inference goes through OpenRouter (repo secret OPENROUTER_API_KEY):
-#   skills           → deepseek/deepseek-chat      (content tier speaks OpenAI format natively)
-#   agents, workflow → anthropic/claude-haiku-4.5  (Agent SDK via OpenRouter's Anthropic skin,
-#                                                   so no LiteLLM proxy is needed)
-# The judge uses the same model as the task: the default judge ID is an Anthropic-native one
-# OpenRouter would not resolve.
+# Inference goes through OpenRouter (repo secret OPENROUTER_API_KEY), every tier on the cheap
+# deepseek/deepseek-v4-flash (task model and judge alike — the default judge ID is Anthropic-native
+# and OpenRouter would not resolve it):
+#   skills           → content tier speaks OpenAI format to OpenRouter directly
+#   agents, workflow → the Agent SDK only speaks the Anthropic protocol, so these jobs start the
+#                      bundled LiteLLM proxy (evals/proxy) and point OPENROUTER_BASE_URL at it
 name: evals
 
 on:
@@ -33,6 +33,8 @@ concurrency:
 env:
   EVAL_BACKEND: openrouter
   OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+  EVAL_MODEL: deepseek/deepseek-v4-flash
+  EVAL_JUDGE_MODEL: deepseek/deepseek-v4-flash
 
 jobs:
   changes:
@@ -82,9 +84,6 @@ jobs:
       max-parallel: 2
       matrix:
         skill: ${{ fromJSON(needs.changes.outputs.skills) }}
-    env:
-      EVAL_MODEL: deepseek/deepseek-chat
-      EVAL_JUDGE_MODEL: deepseek/deepseek-chat
     defaults:
       run:
         working-directory: evals
@@ -114,8 +113,7 @@ jobs:
       matrix:
         agent: ${{ fromJSON(needs.changes.outputs.agents) }}
     env:
-      EVAL_MODEL: anthropic/claude-haiku-4.5
-      EVAL_JUDGE_MODEL: anthropic/claude-haiku-4.5
+      OPENROUTER_BASE_URL: http://localhost:4000
     defaults:
       run:
         working-directory: evals
@@ -130,7 +128,13 @@ jobs:
           cache: pnpm
           cache-dependency-path: evals/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Start LiteLLM proxy
+        run: docker compose -f proxy/docker-compose.yml up -d && pnpm proxy:wait
       - run: pnpm exec vitest run "agents/${{ matrix.agent }}/"
+      - if: failure()
+        run: docker compose -f proxy/docker-compose.yml logs --tail 100
+      - if: always()
+        run: docker compose -f proxy/docker-compose.yml down
 
   workflow:
     name: workflow evals (non-blocking)
@@ -141,8 +145,7 @@ jobs:
     # Routing/dispatch cases are behaviour-shaped and flaky on cheap models: report, don't gate.
     continue-on-error: true
     env:
-      EVAL_MODEL: anthropic/claude-haiku-4.5
-      EVAL_JUDGE_MODEL: anthropic/claude-haiku-4.5
+      OPENROUTER_BASE_URL: http://localhost:4000
     defaults:
       run:
         working-directory: evals
@@ -157,4 +160,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: evals/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Start LiteLLM proxy
+        run: docker compose -f proxy/docker-compose.yml up -d && pnpm proxy:wait
       - run: pnpm eval:workflow
+      - if: failure()
+        run: docker compose -f proxy/docker-compose.yml logs --tail 100
+      - if: always()
+        run: docker compose -f proxy/docker-compose.yml down
