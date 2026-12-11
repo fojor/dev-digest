@@ -92,6 +92,32 @@ export interface ReviewFinding {
   dismissedAt: Date | null;
   /** Intent-layer scope tag: 'in_scope' | 'out_of_scope' | null (untagged). */
   scope: string | null;
+  /** Skill the finding is attributed to (null / absent = none). */
+  skillId?: string | null;
+}
+
+/**
+ * Everything the eval capture needs about one finding: the finding, its
+ * review's agent, the PR and the PR's whole unified diff (a snapshot string).
+ */
+export interface FindingSource {
+  finding: {
+    id: string;
+    file: string;
+    startLine: number;
+    endLine: number;
+    title: string;
+    severity: string;
+    category: string;
+    rationale: string;
+    acceptedAt: Date | null;
+    dismissedAt: Date | null;
+    skillId: string | null;
+  };
+  review: { id: string; agentId: string | null };
+  pull: { number: number; title: string; body: string | null; base: string; headSha: string };
+  repo: { owner: string; name: string };
+  diffRaw: string;
 }
 
 /** Fields of a new review row (the id and createdAt come from the store). */

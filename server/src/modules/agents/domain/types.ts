@@ -74,7 +74,19 @@ export interface AgentVersion {
   agentId: string;
   version: number;
   config: AgentConfigSnapshot;
+  /** Why this version exists, e.g. "Promoted from v3"; null for ordinary edits. */
+  note: string | null;
   createdAt: Date;
+}
+
+/** The config an eval promotion copies onto an agent. */
+export interface PromoteTarget {
+  provider: Provider;
+  model: string;
+  systemPrompt: string;
+  strategy: ReviewStrategy;
+  /** Ordered skill ids (already filtered to existing skills by the caller). */
+  skillIds: string[];
 }
 
 /** A skill linked to an agent, with its position and per-agent switch. */

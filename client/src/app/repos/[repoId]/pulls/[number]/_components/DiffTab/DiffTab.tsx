@@ -11,6 +11,7 @@ import {
   type DiffFocus,
 } from "@/components/diff-viewer";
 import { usePrComments, useCreatePrComment, usePrReviews, usePrSmartDiff, useFindingAction } from "@/lib/hooks/reviews";
+import { useEvalCaseLinks } from "@/lib/hooks/eval";
 import { notify } from "@/lib/toast";
 import type { PrFile, SmartDiffRole } from "@devdigest/shared";
 import { FindingCard } from "../FindingCard";
@@ -82,6 +83,10 @@ export function DiffTab({
   const state = reviewState(reviews);
   const findingRecords = selectDiffFindings(reviews ?? []);
   const findingById = new Map(findingRecords.map((f) => [f.id, f]));
+  const agentByReview = new Map((reviews ?? []).map((r) => [r.id, r.agent_id]));
+  // One links query per PR (all shown findings), not one per card.
+  const { data: caseLinks } = useEvalCaseLinks(findingRecords.map((f) => f.id));
+  const linkByFinding = new Map((caseLinks ?? []).map((l) => [l.finding_id, l]));
   const items = toDiffFindings(findingRecords);
   const activeFindings = items.filter((f) => !f.muted).length;
 
@@ -124,6 +129,8 @@ export function DiffTab({
           onAction={(act) => action.mutate({ findingId: f.id, action: act, prId: prId ?? undefined })}
           repoFullName={repoFullName}
           headSha={headSha}
+          agentId={agentByReview.get(record.review_id) ?? null}
+          evalLink={linkByFinding.get(f.id)}
         />
       );
     },

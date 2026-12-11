@@ -1,8 +1,15 @@
 import type { FindingActionKind, RunEventKind, RunSummary, RunTrace } from '@devdigest/shared';
 import { PullNotFound, RepoNotFound } from '../../_shared/domain/errors.js';
-import { InvalidRunRequest, ReviewNotFound, RunAgentNotFound, RunTraceNotFound } from '../domain/errors.js';
+import {
+  FindingNotFound,
+  InvalidRunRequest,
+  ReviewNotFound,
+  RunAgentNotFound,
+  RunTraceNotFound,
+} from '../domain/errors.js';
 import type { AgentsReader, Logger, ReviewDeps, ReviewsRepository } from '../domain/ports.js';
-import type { ActiveRun, ReviewAgent } from '../domain/types.js';
+import type { ActiveRun, FindingSource, ReviewAgent } from '../domain/types.js';
+import { loadDiff } from './diff-loader.js';
 import { type ReviewDto, type ReviewDtoFinding } from './helpers.js';
 import { ReviewRunExecutor } from './run-executor.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
@@ -137,6 +144,46 @@ export class ReviewService {
     });
 
     return { runs, reviews: [] };
+  }
+
+  /**
+   * Read-only: a finding with its review's agent, its PR and the PR's whole
+   * unified diff (git first, `pr_files` fallback). Used by eval capture; the
+   * diff is never logged.
+   */
+  async findingSource(workspaceId: string, findingId: string): Promise<FindingSource> {
+    const ctx = await this.repo.findingContext(findingId);
+    if (!ctx || ctx.pull.workspaceId !== workspaceId) throw new FindingNotFound();
+    const { finding, review, pull } = ctx;
+    const repo = await this.repo.getRepo(pull.repoId);
+    if (!repo) throw new RepoNotFound();
+    const coords = { owner: repo.owner, name: repo.name };
+    const diff = await loadDiff(this.d.git, this.repo, this.d.parseDiff, pull, coords);
+    return {
+      finding: {
+        id: finding.id,
+        file: finding.file,
+        startLine: finding.startLine,
+        endLine: finding.endLine,
+        title: finding.title,
+        severity: finding.severity,
+        category: finding.category,
+        rationale: finding.rationale,
+        acceptedAt: finding.acceptedAt,
+        dismissedAt: finding.dismissedAt,
+        skillId: finding.skillId ?? null,
+      },
+      review: { id: review.id, agentId: review.agentId },
+      pull: {
+        number: pull.number,
+        title: pull.title,
+        body: pull.body,
+        base: pull.base,
+        headSha: pull.headSha,
+      },
+      repo: coords,
+      diffRaw: diff.raw,
+    };
   }
 
   private publish(runId: string, kind: RunEventKind, msg: string, data?: unknown) {

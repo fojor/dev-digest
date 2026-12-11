@@ -9,6 +9,12 @@ vi.mock("@/lib/hooks/reviews", () => ({
   useFindingAction: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock("@/lib/hooks/eval", () => ({
+  useEvalCaseLinks: () => ({ data: [] }),
+  useEvalCaseDraft: () => ({ data: undefined, isError: false }),
+  useEvalCase: () => ({ data: undefined, isError: false }),
+}));
+
 import { ReviewRunAccordion } from "./ReviewRunAccordion";
 
 const scrollIntoView = vi.fn();

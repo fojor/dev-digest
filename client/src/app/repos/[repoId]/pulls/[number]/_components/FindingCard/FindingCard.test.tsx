@@ -3,6 +3,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord } from "@devdigest/shared";
 import messages from "../../../../../../../../messages/en/prReview.json";
+import evalCases from "../../../../../../../../messages/en/evalCases.json";
 import { FindingCard } from "./FindingCard";
 
 afterEach(cleanup);
@@ -28,7 +29,7 @@ const FINDING: FindingRecord = {
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+    <NextIntlClientProvider locale="en" messages={{ prReview: messages, evalCases }}>
       {ui}
     </NextIntlClientProvider>,
   );
@@ -47,6 +48,19 @@ describe("FindingCard (smoke, both themes)", () => {
       // category label is shown alongside the severity badge
       expect(screen.getByText("security")).toBeInTheDocument();
     });
+  });
+
+  it("renders the eval action next to Accept / Dismiss, disabled until decided", () => {
+    const { rerender } = renderWithIntl(<FindingCard f={FINDING} agentId="a1" defaultExpanded onAction={() => {}} />);
+    expect(screen.getByText("Accept")).toBeInTheDocument();
+    expect(screen.getByText("Dismiss")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn into eval case" })).toBeDisabled();
+    rerender(
+      <NextIntlClientProvider locale="en" messages={{ prReview: messages, evalCases }}>
+        <FindingCard f={{ ...FINDING, accepted_at: "2026-01-01" }} agentId="a1" defaultExpanded onAction={() => {}} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Turn into eval case" })).toBeEnabled();
   });
 
   it("fires accept/dismiss actions", () => {

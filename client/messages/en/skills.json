@@ -46,6 +46,7 @@
       "config": "Config",
       "preview": "Preview",
       "context": "Context",
+      "evals": "Evals",
       "stats": "Stats",
       "versions": "Versions"
     },
@@ -161,5 +162,20 @@
     "noRepo": "Select a repository to attach project documents.",
     "loadError": "Could not load this skill's project context.",
     "saveError": "Could not save the attached documents."
+  },
+  "evalsTab": {
+    "cases": "Eval cases",
+    "passing": "{passed} / {total} passing",
+    "runAll": "Run all evals",
+    "dashboard": "View full dashboard →",
+    "metrics": "Eval metrics",
+    "host": {
+      "label": "Host agent",
+      "hint": "The skill is evaluated inside this agent's prompt.",
+      "pick": "Pick a host agent",
+      "default": "default",
+      "loadError": "Could not load the host agent.",
+      "saveError": "Could not save the host agent."
+    }
   }
 }

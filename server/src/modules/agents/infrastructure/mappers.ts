@@ -40,7 +40,13 @@ export function toAgentVersion(row: AgentVersionRow): AgentVersion {
     skills: c.skills,
   };
   if ('output_schema' in c) config.outputSchema = c.output_schema;
-  return { agentId: row.agentId, version: row.version, config, createdAt: row.createdAt };
+  return {
+    agentId: row.agentId,
+    version: row.version,
+    config,
+    note: row.note ?? null,
+    createdAt: row.createdAt,
+  };
 }
 
 /** Domain snapshot → the persisted snake_case jsonb shape (AgentVersionConfig). */

@@ -1,0 +1,85 @@
+{
+  "status": {
+    "passed": "Passed",
+    "failed": "Failed",
+    "errored": "Errored",
+    "never_run": "Never run",
+    "draft": "Draft"
+  },
+  "runStatus": {
+    "queued": "queued",
+    "running": "running",
+    "completed": "completed",
+    "failed": "failed"
+  },
+  "expectedGot": "expected {expected, plural, one {# finding} other {# findings}}, got {got}",
+  "modal": {
+    "title": "Eval case · {name}",
+    "untitled": "new case",
+    "subtitle": "Simulate a PR and assert the expected output",
+    "close": "Close",
+    "name": "Name",
+    "input": "Input",
+    "inputReadOnly": "The frozen input cannot be edited",
+    "tabs": {
+      "diff": "Diff",
+      "files": "Files",
+      "meta": "PR meta"
+    },
+    "noDiff": "No diff captured",
+    "noFiles": "No files captured",
+    "meta": {
+      "repo": "Repository",
+      "pr": "Pull request",
+      "title": "Title",
+      "base": "Base branch",
+      "head": "Head commit"
+    },
+    "expected": "Expected output",
+    "validJson": "valid JSON",
+    "invalidJson": "invalid",
+    "skeleton": "Finding skeleton",
+    "errors": {
+      "invalid_json": "The text is not valid JSON",
+      "not_valid": "Invalid expectations: {detail}",
+      "bad_range": "Expectation {n}: start_line must be less than or equal to end_line",
+      "file_not_in_diff": "Expectation {n}: {file} is not in the diff",
+      "no_hunk": "Expectation {n}: the lines are outside every changed hunk of {file}",
+      "contradictory": "Expectation {n}: a must_find overlaps a must_not_flag on the same file"
+    },
+    "owner": "Add this case to",
+    "ownerAgent": "agent",
+    "ownerSkill": "skill",
+    "runOnSave": "Run on save",
+    "cancel": "Cancel",
+    "runCase": "Run case",
+    "save": "Save",
+    "saving": "Saving…",
+    "confirm": "Confirm case",
+    "saveFirst": "Save changes first",
+    "blocked": "Cannot capture diff for this file",
+    "runActive": "A run of this case is already in progress",
+    "lastRun": "Last run {status}",
+    "neverRun": "Never run",
+    "duration": "{seconds}s",
+    "runProgress": "Run {status} · {done}/{total} cases"
+  },
+  "list": {
+    "empty": "No eval cases yet",
+    "noMustFind": "no must_find",
+    "run": "Run case",
+    "open": "Open",
+    "delete": "Delete",
+    "deleteTitle": "Delete eval case?",
+    "deleteBody": "“{name}” will be removed. Results of earlier runs are kept.",
+    "deleteConfirm": "Delete case",
+    "cancel": "Cancel",
+    "runActive": "A run of this case is already in progress"
+  },
+  "findingAction": {
+    "turnInto": "Turn into eval case",
+    "open": "Open eval case",
+    "decideFirst": "Accept or dismiss this finding first",
+    "noAgent": "The agent that produced this finding no longer exists"
+  }
+}

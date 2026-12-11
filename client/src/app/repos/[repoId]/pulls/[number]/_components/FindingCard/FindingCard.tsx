@@ -18,7 +18,8 @@ import {
   type Severity,
   type Category,
 } from "@devdigest/ui";
-import type { FindingRecord, FindingActionKind } from "@devdigest/shared";
+import type { FindingRecord, FindingActionKind, EvalCaseLink } from "@devdigest/shared";
+import { TurnIntoEvalAction } from "../TurnIntoEvalAction";
 import { SEV_COLOR, SEV_COLOR_FALLBACK } from "./constants";
 import { lineLabel } from "./helpers";
 import { githubBlobUrl } from "@/lib/github-urls";
@@ -32,6 +33,8 @@ export function FindingCard({
   pending,
   repoFullName,
   headSha,
+  agentId,
+  evalLink,
 }: {
   f: FindingRecord;
   focused?: boolean;
@@ -40,6 +43,10 @@ export function FindingCard({
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Agent of the review that produced the finding; null when it no longer exists (eval action). */
+  agentId?: string | null;
+  /** Eval case already created from this finding, if any. */
+  evalLink?: EvalCaseLink | null;
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
@@ -111,6 +118,7 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            <TurnIntoEvalAction finding={f} agentId={agentId} link={evalLink} />
           </div>
         </div>
       )}

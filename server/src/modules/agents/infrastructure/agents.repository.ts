@@ -95,10 +95,15 @@ export class DrizzleAgentsRepository implements AgentsRepository {
     return rows.length > 0;
   }
 
-  async appendVersion(agentId: string, version: number, config: AgentConfigSnapshot): Promise<void> {
+  async appendVersion(
+    agentId: string,
+    version: number,
+    config: AgentConfigSnapshot,
+    note?: string | null,
+  ): Promise<void> {
     await this.db
       .insert(t.agentVersions)
-      .values({ agentId, version, configJson: toConfigJson(config) })
+      .values({ agentId, version, configJson: toConfigJson(config), note: note ?? null })
       .onConflictDoNothing();
   }
 

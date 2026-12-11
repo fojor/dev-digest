@@ -22,7 +22,12 @@ export interface AgentsRepository {
   delete(workspaceId: string, id: string): Promise<boolean>;
 
   /** Record an immutable snapshot; a duplicate (agent, version) is ignored. */
-  appendVersion(agentId: string, version: number, config: AgentConfigSnapshot): Promise<void>;
+  appendVersion(
+    agentId: string,
+    version: number,
+    config: AgentConfigSnapshot,
+    note?: string | null,
+  ): Promise<void>;
   /** Newest version first. */
   listVersions(agentId: string): Promise<AgentVersion[]>;
   getVersion(agentId: string, version: number): Promise<AgentVersion | undefined>;

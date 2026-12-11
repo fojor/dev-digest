@@ -25,7 +25,8 @@ describe("SkillsView helpers", () => {
 
   it("parses the tab param with a config default", () => {
     expect(parsePanelTab("preview")).toBe("preview");
-    expect(parsePanelTab("evals")).toBe("config");
+    expect(parsePanelTab("evals")).toBe("evals");
+    expect(parsePanelTab("bogus")).toBe("config");
     expect(parsePanelTab(null)).toBe("config");
   });
 

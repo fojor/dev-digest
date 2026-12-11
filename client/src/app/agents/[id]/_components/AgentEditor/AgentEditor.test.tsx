@@ -11,6 +11,10 @@ vi.mock("@/lib/hooks/agents", () => ({
   useProviderModels: () => ({ data: [{ id: "gpt-4.1", provider: "openai" }] }),
 }));
 
+vi.mock("./_components/EvalsTab", () => ({
+  EvalsTab: ({ agentId }: { agentId: string }) => <div data-testid="evals-tab">{agentId}</div>,
+}));
+
 import { AgentEditor } from "./AgentEditor";
 
 afterEach(cleanup);
@@ -47,6 +51,17 @@ describe("A2 Agent Editor (smoke)", () => {
     expect(screen.getByText("Config")).toBeInTheDocument();
     expect(screen.getByText("Configuration")).toBeInTheDocument();
     expect(screen.getByText("Save agent")).toBeInTheDocument();
+  });
+});
+
+describe("Agent Editor — Evals tab", () => {
+  it("offers an Evals tab and renders it for ?tab=evals", () => {
+    const onTab = vi.fn();
+    const { rerender } = render(withIntl(<AgentEditor agent={AGENT} tab="config" onTab={onTab} />));
+    fireEvent.click(screen.getByRole("button", { name: /Evals/ }));
+    expect(onTab).toHaveBeenCalledWith("evals");
+    rerender(withIntl(<AgentEditor agent={AGENT} tab="evals" onTab={onTab} />));
+    expect(screen.getByTestId("evals-tab")).toHaveTextContent("ag1");
   });
 });
 

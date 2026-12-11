@@ -21,7 +21,37 @@ import { RipgrepCodeIndex } from '../adapters/codeindex/ripgrep.js';
 import { OpenAIProvider } from '../adapters/llm/openai.js';
 import { AnthropicProvider } from '../adapters/llm/anthropic.js';
 import { OpenAIEmbedder } from '../adapters/embedder/openai.js';
-import { OpenRouterProvider, renderProjectDoc, toJsonSchema } from '@devdigest/reviewer-core';
+import {
+  OpenRouterProvider,
+  groundFindings,
+  renderProjectDoc,
+  renderSkillBlock,
+  toJsonSchema,
+} from '@devdigest/reviewer-core';
+import { AgentsService } from '../modules/agents/application/agents.service.js';
+import { SkillsService } from '../modules/skills/application/skills.service.js';
+import { EvalCasesService } from '../modules/eval/application/eval-cases.service.js';
+import { EvalRunsService } from '../modules/eval/application/eval-runs.service.js';
+import { EvalDashboardService } from '../modules/eval/application/eval-dashboard.service.js';
+import { EvalPromoteService } from '../modules/eval/application/eval-promote.service.js';
+import { RunExecutor } from '../modules/eval/application/run-executor.js';
+import { SkillEvalSettingsService } from '../modules/eval/application/skill-eval-settings.service.js';
+import type {
+  EvalCasesRepository,
+  EvalRunsRepository,
+  SkillEvalSettingsRepository,
+} from '../modules/eval/domain/ports.js';
+import { DrizzleEvalCasesRepository } from '../modules/eval/infrastructure/eval-cases.repository.js';
+import { DrizzleEvalRunsRepository } from '../modules/eval/infrastructure/eval-runs.repository.js';
+import { DrizzleSkillEvalSettingsRepository } from '../modules/eval/infrastructure/skill-eval-settings.repository.js';
+import {
+  makeAgentConfigReader,
+  makeEvalEngine,
+  makeFindingSourceReader,
+  makeSkillReader,
+  sha256Hasher,
+  systemClock,
+} from './eval-adapters.js';
 import { estimateCost } from '../adapters/llm/pricing.js';
 import { PriceBook } from './price-book.js';
 import { ConfigError } from './errors.js';
@@ -131,6 +161,17 @@ export class Container {
   private _skillsUow?: SkillsUnitOfWork;
   private _archive?: ArchiveReader;
   private _skillStats?: SkillStatsReader;
+  private _agentsService?: AgentsService;
+  private _skillsService?: SkillsService;
+  private _evalCasesRepo?: EvalCasesRepository;
+  private _evalRunsRepo?: EvalRunsRepository;
+  private _skillEvalSettingsRepo?: SkillEvalSettingsRepository;
+  private _evalExecutor?: RunExecutor;
+  private _evalCasesService?: EvalCasesService;
+  private _evalRunsService?: EvalRunsService;
+  private _evalDashboardService?: EvalDashboardService;
+  private _evalPromoteService?: EvalPromoteService;
+  private _skillEvalSettingsService?: SkillEvalSettingsService;
   private _reviewRepo?: ReviewRepository;
   private _reviewService?: ReviewService;
   private _repoIntelService?: RepoIntelService;
@@ -221,6 +262,134 @@ export class Container {
       projectContext: { resolveForRun: (input) => this.projectContextService.resolveForRun(input) },
     });
     return this._reviewService;
+  }
+
+  /** Agents use cases; also the target of eval's "Promote vN" (AgentPromoter port). */
+  get agentsService(): AgentsService {
+    this._agentsService ??= new AgentsService({
+      agents: this.agentsRepo,
+      uow: this.agentsUow,
+      modelsFor: (provider) => this.llm(provider),
+    });
+    return this._agentsService;
+  }
+
+  /** Skills use cases; also the target of eval's "Promote sN" (SkillRestorer port). */
+  get skillsService(): SkillsService {
+    this._skillsService ??= new SkillsService({
+      skills: this.skillsRepo,
+      uow: this.skillsUow,
+      archive: this.archive,
+      stats: this.skillStats,
+      countTokens: (text) => this.tokenizer.count(text),
+    });
+    return this._skillsService;
+  }
+
+  // ---- Eval pipeline: services are built here because the boot reaper needs them before modules register ----
+
+  private get evalAgentReader() {
+    return makeAgentConfigReader(this.agentsRepo, this.skillsRepo);
+  }
+
+  get evalCasesService(): EvalCasesService {
+    this._evalCasesService ??= new EvalCasesService({
+      cases: this.evalCasesRepo,
+      findings: makeFindingSourceReader(this.reviewService),
+      agents: this.evalAgentReader,
+      skills: makeSkillReader(this.skillsRepo),
+      parseDiff: parseUnifiedDiff,
+      ground: groundFindings,
+      clock: systemClock,
+    });
+    return this._evalCasesService;
+  }
+
+  get evalRunsService(): EvalRunsService {
+    this._evalRunsService ??= new EvalRunsService({
+      runs: this.evalRunsRepo,
+      cases: this.evalCasesRepo,
+      agents: this.evalAgentReader,
+      skills: makeSkillReader(this.skillsRepo),
+      skillSettings: this.skillEvalSettingsRepo,
+      hasher: sha256Hasher,
+      executor: this.evalExecutor,
+      clock: systemClock,
+      logError: (err, ctx) =>
+        this.logger.warn({ event: 'eval.run.unawaited', runId: ctx.runId, ...errFields(err) }, 'eval: unawaited failure'),
+    });
+    return this._evalRunsService;
+  }
+
+  get evalDashboardService(): EvalDashboardService {
+    this._evalDashboardService ??= new EvalDashboardService({
+      runs: this.evalRunsRepo,
+      cases: this.evalCasesRepo,
+      agents: this.evalAgentReader,
+      skills: makeSkillReader(this.skillsRepo),
+      skillSettings: this.skillEvalSettingsRepo,
+      hasher: sha256Hasher,
+      clock: systemClock,
+    });
+    return this._evalDashboardService;
+  }
+
+  get evalPromoteService(): EvalPromoteService {
+    this._evalPromoteService ??= new EvalPromoteService({
+      runs: this.evalRunsRepo,
+      agents: this.evalAgentReader,
+      skills: makeSkillReader(this.skillsRepo),
+      promoter: {
+        promote: async (workspaceId, agentId, target, note) => ({
+          newVersion: (await this.agentsService.promote(workspaceId, agentId, target, note)).version,
+        }),
+      },
+      restorer: {
+        restoreVersion: async (workspaceId, skillId, version) => ({
+          newVersion: (await this.skillsService.restoreVersion(workspaceId, skillId, version)).version,
+        }),
+      },
+      hasher: sha256Hasher,
+    });
+    return this._evalPromoteService;
+  }
+
+  get skillEvalSettingsService(): SkillEvalSettingsService {
+    this._skillEvalSettingsService ??= new SkillEvalSettingsService({
+      skills: makeSkillReader(this.skillsRepo),
+      agents: this.evalAgentReader,
+      settings: this.skillEvalSettingsRepo,
+    });
+    return this._skillEvalSettingsService;
+  }
+
+  private get evalCasesRepo(): EvalCasesRepository {
+    return (this._evalCasesRepo ??= new DrizzleEvalCasesRepository(this.db));
+  }
+
+  private get evalRunsRepo(): EvalRunsRepository {
+    return (this._evalRunsRepo ??= new DrizzleEvalRunsRepository(this.db));
+  }
+
+  private get skillEvalSettingsRepo(): SkillEvalSettingsRepository {
+    return (this._skillEvalSettingsRepo ??= new DrizzleSkillEvalSettingsRepository(this.db));
+  }
+
+  /** Background executor of eval runs. Logs carry ids, statuses and error codes only. */
+  private get evalExecutor(): RunExecutor {
+    this._evalExecutor ??= new RunExecutor({
+      runs: this.evalRunsRepo,
+      engine: makeEvalEngine(),
+      llm: { resolve: (provider) => this.llm(provider) },
+      parseDiff: parseUnifiedDiff,
+      renderSkill: ({ name, body }) => renderSkillBlock({ name, description: '', body }),
+      clock: systemClock,
+      log: {
+        info: (msg, ctx) => this.logger.info({ event: msg, ...ctx }, 'eval'),
+        error: (msg, ctx) => this.logger.warn({ event: msg, ...ctx }, 'eval'),
+      },
+    });
+    return this._evalExecutor;
   }
 
   /** PR intent classification (M3): one instance, shared by the intent routes and review runs. */

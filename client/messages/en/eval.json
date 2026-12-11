@@ -1,84 +1,41 @@
 {
-  "dashboard": {
-    "defaultTitle": "Eval Dashboard",
-    "loading": "Loading eval metrics…",
-    "casesSummary": "{count, plural, one {# eval case} other {# eval cases}} · gold set · {runs, plural, one {# run} other {# runs}}",
-    "configure": "Configure eval cases →",
-    "runEval": "Run eval ({count})",
-    "running": "Running…",
-    "metricTrend": "Metric trend",
-    "recentRuns": "Recent runs",
-    "noRuns": "No runs yet. Create an eval case and run it.",
-    "metrics": {
-      "recall": "RECALL",
-      "precision": "PRECISION",
-      "citationAccuracy": "CITATION ACCURACY"
-    },
-    "legend": {
-      "recall": "Recall",
-      "precision": "Precision",
-      "citation": "Citation"
-    },
-    "table": {
-      "ranAt": "Ran at",
-      "recall": "Recall",
-      "precision": "Precision",
-      "citation": "Citation",
-      "pass": "Pass",
-      "cost": "Cost"
-    },
-    "pass": "pass",
-    "fail": "fail"
+  "metrics": {
+    "recall": "Recall",
+    "precision": "Precision",
+    "citation": "Citation accuracy",
+    "noComparable": "No comparable previous run",
+    "deltaLabel": "Change vs previous run, in points",
+    "sparkline": "{metric} trend",
+    "invalidCitations": "{count, plural, one {# invalid citation} other {# invalid citations}}",
+    "passedTitle": "Cases passed",
+    "errored": "{count, plural, one {# case errored} other {# cases errored}}",
+    "cost": "Cost {value}"
   },
-  "caseEditor": {
-    "newCase": "New eval case",
-    "caseTitle": "Eval case · {name}",
-    "runCase": "Run case",
-    "running": "Running…",
-    "save": "Save",
-    "saving": "Saving…",
-    "nameLabel": "Name",
-    "namePlaceholder": "stripe-key-leak",
-    "inputLabel": "Input",
-    "tabs": {
-      "diff": "Diff",
-      "prMeta": "PR meta"
-    },
-    "diffPlaceholder": "--- a/src/config.ts\n+++ b/src/config.ts\n@@ -10,6 +10,7 @@\n+  stripeKey: \"sk_live_...\"",
-    "titleLabel": "Title",
-    "titlePlaceholder": "Add Stripe integration",
-    "bodyLabel": "Body",
-    "bodyPlaceholder": "Wire up payments via Stripe SDK.",
-    "preview": "Preview",
-    "expectedOutput": "Expected output",
-    "validJson": "valid JSON",
-    "invalidJson": "invalid JSON",
-    "lastRunPassed": "Last run passed",
-    "lastRunFailed": "Last run failed",
-    "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s"
+  "banner": {
+    "dropped": "{metric} dropped {points} pts",
+    "improvedMetric": "{metric} +{points} pts",
+    "newlyFailing": "{count, plural, one {# case newly failing} other {# cases newly failing}}",
+    "versions": "on {head} (previous {base})",
+    "improved": "Improved: {list}",
+    "compare": "Compare"
   },
-  "evalsTab": {
-    "metricsTitle": "Eval metrics",
-    "metricsSubtitle": "Recall / Precision / Citation for this agent's eval cases",
-    "casesHeading": "Eval cases",
-    "newCase": "New case",
-    "loadingCases": "Loading cases…",
-    "emptyCases": "No eval cases yet. Create one to assert this agent's expected findings on a sample diff.",
-    "neverRun": "never run",
-    "passed": "passed",
-    "failed": "failed",
-    "recallSuffix": " · recall {recall}%",
-    "run": "Run",
-    "running": "Running…",
-    "edit": "Edit",
-    "delete": "Delete"
+  "trend": {
+    "title": "Metric trend",
+    "chartLabel": "Metric trend over eval runs, oldest on the left",
+    "pointLabel": "{metric} {value} — run {time}",
+    "caseSetChanged": "Case set changed",
+    "notComparable": "Different case set from previous run — not directly comparable",
+    "model": "Model: {model}",
+    "config": "Config version: {version}",
+    "dataset": "Dataset: {label}",
+    "cost": "Cost: {value}",
+    "trials": "{count, plural, one {# trial} other {# trials}}",
+    "emptyTitle": "No eval runs in this period",
+    "emptyHint": "Run an eval on the confirmed cases to see how the metrics move over time.",
+    "runEval": "Run eval"
   },
-  "page": {
-    "crumbSkillsLab": "Skills Lab",
-    "crumbEvalDashboard": "Eval Dashboard",
-    "crumbAgents": "Agents",
-    "crumbEvals": "Evals",
-    "crumbNewCase": "New case",
-    "crumbEvalCase": "Eval case"
+  "window": {
+    "group": "Time window",
+    "option": "{days} days"
   }
 }

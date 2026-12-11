@@ -1,4 +1,4 @@
-import type { Agent, AgentConfigSnapshot, AgentPatch } from './types.js';
+import type { Agent, AgentConfigSnapshot, AgentPatch, PromoteTarget } from './types.js';
 
 /** Version recorded for a newly created agent. */
 export const INITIAL_AGENT_VERSION = 1;
@@ -40,6 +40,22 @@ export function applyAgentPatch(
   return {
     next: { ...agent, ...defined, version: versionBumped ? agent.version + 1 : agent.version },
     versionBumped,
+  };
+}
+
+/**
+ * The agent after promoting a target config onto it: provider, model, prompt
+ * and strategy are copied, the version always advances by one, every other
+ * field is kept.
+ */
+export function promotedAgent(current: Agent, target: PromoteTarget): Agent {
+  return {
+    ...current,
+    provider: target.provider,
+    model: target.model,
+    systemPrompt: target.systemPrompt,
+    strategy: target.strategy,
+    version: current.version + 1,
   };
 }
 
