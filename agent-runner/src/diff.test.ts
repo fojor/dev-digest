@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { parseUnifiedDiff, stripIgnoredFiles } from './diff.js';
 
+/** A fake key the fixture diff adds — test data, not a credential. */
+const FAKE_API_KEY = 'sk_live_abcdef123456'; // pr-self-review: allow-secret
+
 /**
  * Sanity test for the self-authored unified-diff parser (agent-runner cannot
  * import the server's `git/diff-parser.ts` — outside owned paths and would
@@ -13,7 +16,7 @@ export const FIXTURE_DIFF_RAW = `diff --git a/src/config.ts b/src/config.ts
 +++ b/src/config.ts
 @@ -9,3 +9,4 @@
  host: 'localhost',
-+apiKey: 'sk_live_abcdef123456',
++apiKey: '${FAKE_API_KEY}',
  port: 3000,
  timeout: 30,
 `;

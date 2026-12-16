@@ -18,7 +18,7 @@ import type {
   RunArtifactRead,
   DirectoryEntry,
 } from '@devdigest/shared';
-import { unzipSync } from 'fflate';
+import { readZipEntry } from './zip-entry.js';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
 import { ExternalServiceError } from '../../platform/errors.js';
 
@@ -567,23 +567,10 @@ export class OctokitGitHubClient implements GitHubClient {
         artifact_id: artifact.id,
         archive_format: 'zip',
       });
-      const bytes = new Uint8Array(dl.data as ArrayBuffer);
-      let tooLarge = false;
-      const files = unzipSync(bytes, {
-        filter: (f) => {
-          if (f.name !== fileName) return false;
-          if (f.originalSize > maxBytes) {
-            tooLarge = true;
-            return false;
-          }
-          return true;
-        },
-      });
-      if (tooLarge) return { kind: 'too_large' } as const;
-      const entry = files[fileName];
-      if (!entry) return { kind: 'missing' } as const;
-      if (entry.byteLength > maxBytes) return { kind: 'too_large' } as const;
-      return { kind: 'ok', text: new TextDecoder().decode(entry) } as const;
+      // The zip comes from a workflow the PR author can influence: never trust its declared sizes.
+      const entry = readZipEntry(new Uint8Array(dl.data as ArrayBuffer), fileName, maxBytes);
+      if (entry.kind !== 'ok') return entry;
+      return { kind: 'ok', text: new TextDecoder().decode(entry.bytes) } as const;
     });
   }
 
