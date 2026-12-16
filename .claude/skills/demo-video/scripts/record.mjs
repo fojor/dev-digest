@@ -120,6 +120,7 @@ async function probeSideEffect(s) {
   const t = s.timeout ?? DEFAULT_TIMEOUT;
   const target = s.click ?? s.fill ?? s.type;
   if (target !== undefined) await retry(locate(target, 'hover'), t);
+  else if (s.select !== undefined) await retry(['hover', typeof s.select === 'string' ? s.select : s.select.css], t);
   else if (s.upload !== undefined) {
     for (const f of (s.files ?? []).map(fromRoot)) if (!existsSync(f)) throw new Error(`upload file not found: ${f}`);
     await retry(['wait', s.upload, '--state', 'attached'], t);
@@ -133,7 +134,8 @@ async function runStep(s) {
     ab(['open', url(s.open)]);
     if (s.waitText) await retry(['wait', '--text', s.waitText], t);
   } else if (s.waitText !== undefined) {
-    ab(['wait', '--text', s.waitText], { timeout: t + 5000 });
+    // agent-browser's own text wait gives up after ~25 s whatever we pass, so retry up to the step timeout.
+    await retry(['wait', '--text', s.waitText], t);
   } else if (s.waitUrl !== undefined) {
     ab(['wait', '--url', s.waitUrl], { timeout: t + 5000 });
   } else if (s.click !== undefined) {
@@ -147,6 +149,13 @@ async function runStep(s) {
   } else if (s.type !== undefined) {
     await retry(locate(s.type, 'click'), t);
     ab(['keyboard', 'type', s.value ?? '']);
+  } else if (s.select !== undefined) {
+    // Native <select>: CSS selector only (agent-browser `select`), option chosen by visible label.
+    const css = typeof s.select === 'string' ? s.select : s.select.css;
+    if (!css) throw new Error(`select needs a CSS selector: ${JSON.stringify(s.select)}`);
+    try { await retry(['hover', css], t); } catch { /* hover is cosmetic */ }
+    await wait(pace.beforeClick);
+    await retry(['select', css, s.value ?? '', '--by', 'label'], t);
   } else if (s.press !== undefined) {
     ab(['press', s.press]);
   } else if (s.upload !== undefined) {
