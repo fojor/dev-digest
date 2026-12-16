@@ -25,6 +25,14 @@ export const PINNED_ACTIONS = {
   },
 } as const;
 
+/**
+ * AC21: a PR whose head lives in another repository (a fork PR). Compares the head repo with the
+ * workflow's repo instead of the head repo's `fork` flag, which is true for EVERY PR when the
+ * target repo is itself a fork. A deleted head repo (null) also counts as foreign.
+ */
+export const FOREIGN_HEAD_IF = 'github.event.pull_request.head.repo.full_name != github.repository';
+export const SAME_REPO_IF = 'github.event.pull_request.head.repo.full_name == github.repository';
+
 const TRIGGER_ORDER: CiTriggerName[] = ['opened', 'synchronize', 'reopened'];
 
 function uses(a: { name: string; sha: string; tag: string }): string {
@@ -38,8 +46,7 @@ function uses(a: { name: string; sha: string; tag: string }): string {
 export function renderWorkflow(input: { triggers: CiTriggerName[]; postAs: PostAs }): string {
   const types = TRIGGER_ORDER.filter((t) => input.triggers.includes(t));
   const prWrite = input.postAs === 'none' ? 'read' : 'write';
-  const runGuard =
-    "github.event.pull_request.head.repo.fork != true && steps.installed.outputs.ok == 'true'";
+  const runGuard = `${SAME_REPO_IF} && steps.installed.outputs.ok == 'true'`;
   const lines = [
     'name: DevDigest review',
     '',
@@ -62,18 +69,18 @@ export function renderWorkflow(input: { triggers: CiTriggerName[]; postAs: PostA
     '    timeout-minutes: 15',
     '    steps:',
     '      - name: Skip fork pull requests',
-    '        if: github.event.pull_request.head.repo.fork == true',
+    `        if: ${FOREIGN_HEAD_IF}`,
     // Double-quoted scalar: the log line contains ": ", invalid in a plain scalar.
     `        run: "echo '${SKIP_FORK_LINE}'"`,
     '      - name: Check out the base branch',
-    '        if: github.event.pull_request.head.repo.fork != true',
+    `        if: ${SAME_REPO_IF}`,
     `        uses: ${uses(PINNED_ACTIONS.checkout)}`,
     '        with:',
     '          ref: ${{ github.event.pull_request.base.sha }}',
     '          persist-credentials: false',
     '      - name: Check the runner is installed',
     '        id: installed',
-    '        if: github.event.pull_request.head.repo.fork != true',
+    `        if: ${SAME_REPO_IF}`,
     '        run: |',
     '          if [ -f .devdigest/runner/index.js ]; then',
     '            echo "ok=true" >> "$GITHUB_OUTPUT"',

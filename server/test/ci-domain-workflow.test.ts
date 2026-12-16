@@ -6,6 +6,8 @@ import {
   SKIP_FORK_LINE,
   SKIP_NOT_INSTALLED_LINE,
   PINNED_ACTIONS,
+  FOREIGN_HEAD_IF,
+  SAME_REPO_IF,
 } from '../src/modules/ci/domain/workflow.js';
 import { checkWorkflow } from '../src/modules/ci/domain/workflow-safety.js';
 
@@ -54,10 +56,55 @@ describe('renderWorkflow', () => {
   it('AC21 fork PRs log the skip line and every review step is guarded', () => {
     const list = steps(render());
     const fork = list.find((s) => s.run?.includes(SKIP_FORK_LINE))!;
-    expect(fork.if).toBe('github.event.pull_request.head.repo.fork == true');
-    for (const id of ['review']) {
-      expect(list.find((s) => s.id === id)!.if).toContain('head.repo.fork != true');
+    expect(fork.if).toBe(FOREIGN_HEAD_IF);
+    for (const name of ['Check out the base branch', 'Check the runner is installed', 'Set up Node']) {
+      expect(list.find((s) => s.name === name)!.if).toContain(SAME_REPO_IF);
     }
+    expect(list.find((s) => s.id === 'review')!.if).toContain(SAME_REPO_IF);
+  });
+
+  // Regression: `head.repo.fork` is true for every PR when the TARGET repo is itself a fork
+  // (fojor/dev-digest), so keying on it skipped all reviews there.
+  it('AC21 decides "fork PR" by head repo vs workflow repo, not by the fork flag', () => {
+    const text = render();
+    expect(text).not.toContain('repo.fork');
+    const list = steps(text);
+    const runs = (ctx: { headRepo: string | null; repository: string; headIsFork: boolean }) => {
+      const value = (ref: string): string | boolean | null => {
+        if (ref === 'github.event.pull_request.head.repo.full_name') return ctx.headRepo;
+        if (ref === 'github.repository') return ctx.repository;
+        if (ref === 'github.event.pull_request.head.repo.fork') return ctx.headIsFork;
+        if (ref === "steps.installed.outputs.ok") return 'true';
+        if (ref === "'true'") return 'true';
+        throw new Error(`unexpected operand ${ref}`);
+      };
+      const evalIf = (cond: string) =>
+        cond.split(' && ').every((part) => {
+          const m = /^(\S+) (==|!=) (\S+)$/.exec(part.trim());
+          if (!m) throw new Error(`unexpected condition ${part}`);
+          const eq = value(m[1]!) === value(m[3]!);
+          return m[2] === '==' ? eq : !eq;
+        });
+      return {
+        skipped: evalIf(list.find((s) => s.run?.includes(SKIP_FORK_LINE))!.if!),
+        reviewed: evalIf(list.find((s) => s.id === 'review')!.if!),
+      };
+    };
+    // Same-repo PR in a target repo that is itself a fork: reviewed, not skipped.
+    expect(runs({ headRepo: 'fojor/dev-digest', repository: 'fojor/dev-digest', headIsFork: true })).toEqual({
+      skipped: false,
+      reviewed: true,
+    });
+    // PR from someone's fork: skipped, not reviewed.
+    expect(runs({ headRepo: 'alice/dev-digest', repository: 'fojor/dev-digest', headIsFork: true })).toEqual({
+      skipped: true,
+      reviewed: false,
+    });
+    // Head repo deleted (null): treated as foreign.
+    expect(runs({ headRepo: null, repository: 'fojor/crm', headIsFork: false })).toEqual({
+      skipped: true,
+      reviewed: false,
+    });
   });
 
   it('AC22 every external uses is pinned to a 40-hex SHA', () => {

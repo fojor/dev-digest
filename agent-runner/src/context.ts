@@ -27,8 +27,10 @@ export interface PrContext {
   title: string;
   /** PR body/description (untrusted, author-controlled). */
   body: string;
-  /** True when the PR head is a fork — informational only; the workflow
-   *  itself is responsible for never scheduling this job for fork PRs. */
+  /** True when the PR head lives in another repository (a fork PR) — informational only; the
+   *  workflow itself skips fork PRs. Decided by comparing the head repo with GITHUB_REPOSITORY,
+   *  not by the head repo's `fork` flag, which is true for every PR when the target repo is
+   *  itself a fork. */
   isFork: boolean;
   /** Head commit SHA of the PR (from the event payload). */
   headSha: string;
@@ -39,7 +41,7 @@ interface PullRequestEventPayload {
     number?: number;
     title?: string;
     body?: string | null;
-    head?: { sha?: string; repo?: { fork?: boolean } | null };
+    head?: { sha?: string; repo?: { full_name?: string } | null };
   };
 }
 
@@ -59,6 +61,12 @@ function readEventPayload(
   } catch {
     return null;
   }
+}
+
+/** A deleted head repo (null) counts as foreign; no payload at all (undefined) does not. */
+function isForeignHead(headRepo: { full_name?: string } | null | undefined, repository: string): boolean {
+  if (headRepo === undefined) return false;
+  return headRepo === null || headRepo.full_name !== repository;
 }
 
 /** Resolve the PR context from env + (best-effort) event payload. */
@@ -97,6 +105,6 @@ export function resolvePrContext(
     prNumber,
     title: pr?.title ?? '',
     body: pr?.body ?? '',
-    isFork: pr?.head?.repo?.fork ?? false,
+    isFork: isForeignHead(pr?.head?.repo, repository),
   };
 }
