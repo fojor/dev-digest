@@ -92,6 +92,19 @@ export class ReviewRunExecutor {
       await completeMultiAgent();
       return;
     }
+    // An empty diff is a load failure, not a clean PR: loadDiff swallows a git
+    // error (e.g. the head commit is not in the clone yet) and falls back to
+    // pr_files, which a freshly opened PR may not have. Reviewing nothing would
+    // report "approve" on code no agent saw (E4).
+    if (diff.files.length === 0) {
+      const msg =
+        `PR diff is empty — neither the local clone (head ${pull.headSha.slice(0, 7)}) nor the stored ` +
+        'file list has any changes to review. Open the PR page or refresh the repository, then run again.';
+      runLog.error(msg);
+      await failAll(msg);
+      await completeMultiAgent();
+      return;
+    }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
 
     const intent = await this.resolveIntent(workspaceId, pull, runLog, logger);

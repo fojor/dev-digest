@@ -67,13 +67,13 @@ class GatedLLM extends MockLLMProvider {
   }
 }
 
-function setup(llm: GatedLLM, opts: { failDiff?: boolean } = {}) {
+function setup(llm: GatedLLM, opts: { failDiff?: boolean; emptyDiff?: boolean } = {}) {
   const completions = new Map<string, AgentRunCompletion>();
   const traces = new Map<string, RunTrace>();
   const multiDone: string[] = [];
   const runBus = new RunBus();
   const git = new MockGitClient({ diff: 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1,2 +1,3 @@\n x\n+y\n z' });
-  if (opts.failDiff) git.diff = async () => ({ raw: '', files: [] }) as never;
+  if (opts.failDiff || opts.emptyDiff) git.diff = async () => ({ raw: '', files: [] }) as never;
   let diffCalls = 0;
   const origDiff = git.diff.bind(git);
   git.diff = (async (...args: Parameters<typeof origDiff>) => {
@@ -198,4 +198,19 @@ describe('ReviewRunExecutor — parallel execution', () => {
     expect(llm.entered).toEqual([]);
   });
 
+  it('E4: an empty diff (no head commit in the clone, no stored file patches) fails every run instead of reviewing nothing', async () => {
+    const llm = new GatedLLM();
+    llm.open(); // a regression should fail on the assertions below, not hang on the gate
+    const s = setup(llm, { emptyDiff: true }); // git has no files and pr_files is empty
+    const jobs = ['A', 'B'].map((n) => ({ agent: agent(n), runId: `run-${n}` }));
+    await s.executor.executeRuns('w1', pull, repoCoords, jobs, undefined, { multiAgentRunId: 'm10' });
+
+    const completions = [...s.completions.values()];
+    expect(completions.map((c) => c.status)).toEqual(['failed', 'failed']);
+    expect(completions[0].error).toContain('PR diff is empty');
+    expect(new Set(completions.map((c) => c.error)).size).toBe(1);
+    expect(s.multiDone).toEqual(['m10']);
+    expect(llm.entered).toEqual([]); // no model call on an empty diff
+    expect(JSON.stringify(s.traces.get('run-A')!.log)).toContain('PR diff is empty');
+  });
 });
