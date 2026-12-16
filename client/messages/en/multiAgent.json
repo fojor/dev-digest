@@ -1,0 +1,68 @@
+{
+  "configure": {
+    "crumb": "Configure run",
+    "title": "Run a Multi-Agent Review",
+    "subtitle": "Pick a pull request and the agents to run on it. They run in parallel and their findings are compared.",
+    "step1": "Pull request",
+    "step2": "Agents to run",
+    "selectPr": "Select a pull request",
+    "emptyTitle": "Pick a pull request first",
+    "emptyBody": "Choose which PR to review above, then select the agents to run on it.",
+    "selectAll": "Select all",
+    "disabledHint": "disabled",
+    "noEstimate": "no estimate",
+    "noAgents": "No agents yet — create one",
+    "run": "Run multi-agent review ({count})",
+    "total": "≈ {time} · {cost} · parallel fan-out",
+    "activeRun": "A multi-agent review is already running for this PR",
+    "openActiveRun": "Open its results"
+  },
+  "results": {
+    "crumb": "Results",
+    "title": "Multi-Agent Review",
+    "loadErrorTitle": "Couldn't load this multi-agent review",
+    "meta": "{count, plural, one {# agent} other {# agents}} · parallel · {time} total · {cost}",
+    "partial": "partial",
+    "unknownTime": "unknown",
+    "view": {
+      "columns": "Columns",
+      "tabs": "Tabs"
+    },
+    "viewSwitch": "Results view",
+    "allFindings": "All findings",
+    "status": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "failedNoReason": "No reason was recorded",
+    "viewTrace": "View trace",
+    "findingsCount": "{count, plural, one {# finding} other {# findings}}",
+    "noFindings": "No findings",
+    "alsoFoundBy": "Also found by {names}",
+    "foundBy": "Found by",
+    "deletedSuffix": "(deleted)",
+    "score": "Score",
+    "time": "Time",
+    "cost": "Cost",
+    "noSummary": "No summary",
+    "announce": "{agent}: {status}"
+  },
+  "disagree": {
+    "title": "WHERE AGENTS DISAGREE",
+    "onlyConflicts": "Show only conflicts",
+    "needTwo": "Needs at least two finished agents to compare",
+    "didNotFlag": "did not flag",
+    "failed": "failed",
+    "cancelled": "cancelled",
+    "running": "Running",
+    "noRows": "No issues to show",
+    "location": "{file}:{line}"
+  },
+  "severity": {
+    "CRITICAL": "Critical",
+    "WARNING": "Warning",
+    "SUGGESTION": "Suggestion"
+  }
+}

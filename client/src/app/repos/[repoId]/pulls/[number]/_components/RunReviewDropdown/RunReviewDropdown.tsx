@@ -1,15 +1,17 @@
-/* RunReviewDropdown — ported from components2.jsx.
-   "Run all enabled agents" / a specific agent → kicks off POST /pulls/:id/review
-   and hands the resulting runIds up so the parent can stream SSE live status. */
+/* RunReviewDropdown — the "Run Review" trigger and its agent picker popover.
+   Ticked agents start one multi-agent run (POST /pulls/:id/multi-agent-runs); on success the
+   results page opens. The vendored Dropdown closes on item click, so the picker is its own popover. */
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Button, Dropdown, type DropdownItemDef } from "@devdigest/ui";
+import { Button } from "@devdigest/ui";
 import { useAgents } from "@/lib/hooks/agents";
-import { useRunReview } from "@/lib/hooks/reviews";
-import { DROPDOWN_WIDTH } from "./constants";
+import { useAgentEstimates, useStartMultiAgentRun } from "@/lib/hooks/multi-agent";
+import { activeRunIdFromError, multiAgentResultsHref } from "@/lib/multi-agent";
+import { AgentPicker } from "./_components/AgentPicker";
+import { usePopover } from "./_components/AgentPicker/hooks/usePopover";
 
 export function RunReviewDropdown({
   prId,
@@ -33,69 +35,67 @@ export function RunReviewDropdown({
 }) {
   const t = useTranslations("prReview");
   const router = useRouter();
+  const { repoId } = useParams<{ repoId: string }>();
   const { data: agents } = useAgents();
-  const run = useRunReview();
-  const all = agents ?? [];
-  const hasEnabled = all.some((a) => a.enabled);
+  const { data: estimates } = useAgentEstimates();
+  const start = useStartMultiAgentRun();
+  const [open, setOpen] = React.useState(false);
+  const [activeRunId, setActiveRunId] = React.useState<string | null>(null);
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLSpanElement>(null);
 
-  const kick = async (opts: { all?: boolean; agentId?: string }) => {
+  const close = React.useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.querySelector("button")?.focus();
+  }, []);
+  usePopover(open, containerRef, close);
+
+  const run = async (agentIds: string[]) => {
+    if (start.isPending) return;
+    setActiveRunId(null);
     onRunStart?.();
     try {
-      const res = await run.mutateAsync({ prId, ...opts });
+      const res = await start.mutateAsync({ prId, agentIds });
       onRunsStarted?.(res.runs.map((r) => r.run_id));
+      setOpen(false);
+      router.push(multiAgentResultsHref(repoId, res.id));
+    } catch (err) {
+      const id = activeRunIdFromError(err);
+      // Other failures are already surfaced by the global mutation error toast.
+      if (id) setActiveRunId(id);
     } finally {
       onRunSettled?.();
     }
   };
 
-  // List EVERY agent (not just enabled) so they're always visible; a specific
-  // agent can be run regardless of its enabled flag. "Run all" still targets
-  // only enabled agents.
-  const agentItems: DropdownItemDef[] = all.length
-    ? all.map((a) => ({
-        label: a.name,
-        icon: "Cpu" as const,
-        hint: a.enabled ? a.model : `${a.model} · disabled`,
-        onClick: () => kick({ agentId: a.id }),
-      }))
-    : [{ label: "No agents yet — create one", icon: "Plus", muted: true, onClick: () => router.push("/agents") }];
-
-  const items: DropdownItemDef[] = [
-    // Merged/closed PRs can still be reviewed (informational only); lead with a
-    // muted, non-actionable warning so the intent is clear.
-    ...(warnMerged
-      ? [
-          { label: t("runReview.mergedWarning"), icon: "AlertTriangle" as const, muted: true },
-          { divider: true } as DropdownItemDef,
-        ]
-      : []),
-    {
-      label: t("runReview.runAll"),
-      icon: "Play",
-      ...(hasEnabled ? {} : { muted: true }),
-      onClick: () => kick({ all: true }),
-    },
-    { divider: true },
-    ...agentItems,
-    { divider: true },
-    { label: t("runReview.configureAgents"), icon: "Settings", muted: true, onClick: () => router.push("/agents") },
-  ];
-
   return (
-    <Dropdown
-      width={DROPDOWN_WIDTH}
-      align="right"
-      items={items}
-      trigger={
-        <span
-          title={warnMerged ? t("runReview.mergedTooltip") : undefined}
-          style={warnMerged ? { opacity: 0.6 } : undefined}
+    <div ref={containerRef} style={{ position: "relative", display: "inline-block" }}>
+      <span
+        ref={triggerRef}
+        title={warnMerged ? t("runReview.mergedTooltip") : undefined}
+        style={warnMerged ? { opacity: 0.6 } : undefined}
+      >
+        <Button
+          kind={kind}
+          size={size}
+          iconRight="ChevronDown"
+          icon="Sparkles"
+          loading={start.isPending}
+          onClick={() => setOpen((o) => !o)}
         >
-          <Button kind={kind} size={size} iconRight="ChevronDown" icon="Sparkles" loading={run.isPending}>
-            {run.isPending ? t("runReview.running") : t("runReview.runReview")}
-          </Button>
-        </span>
-      }
-    />
+          {start.isPending ? t("runReview.running") : t("runReview.runReview")}
+        </Button>
+      </span>
+      {open && (
+        <AgentPicker
+          agents={agents ?? []}
+          estimates={estimates}
+          warnMerged={warnMerged}
+          pending={start.isPending}
+          activeRunHref={activeRunId ? multiAgentResultsHref(repoId, activeRunId) : null}
+          onRun={run}
+        />
+      )}
+    </div>
   );
 }

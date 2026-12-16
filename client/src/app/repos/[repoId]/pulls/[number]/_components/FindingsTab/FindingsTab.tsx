@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback } from "react";
+import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { multiAgentResultsHref } from "@/lib/multi-agent";
 import { Icon, Badge, Button, SectionLabel, EmptyState } from "@devdigest/ui";
 import { RunStatus } from "../RunStatus";
 import { RunHistory } from "../RunHistory/RunHistory";
@@ -43,6 +45,7 @@ export function FindingsTab({
   onRunDone,
 }: FindingsTabProps) {
   const t = useTranslations("prReview");
+  const { repoId } = useParams<{ repoId: string }>();
   const handleCancelAll = useCallback(() => {
     liveRunIds.forEach((id) => cancelMutation.mutate(id));
   }, [liveRunIds, cancelMutation]);
@@ -136,6 +139,7 @@ export function FindingsTab({
             onOpenTrace={handleOpenTrace}
             onGoToReview={handleGoToReview}
             onDelete={handleDelete}
+            multiAgentHref={(id) => multiAgentResultsHref(repoId, id)}
           />
         </div>
       )}

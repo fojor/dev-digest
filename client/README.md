@@ -27,12 +27,15 @@ flowchart TD
   ONB["/onboarding<br/>add repo"] -->|"POST /repos"| API[("Fastify API")]
   PULLS --> PR["/pulls/:number<br/>review detail<br/>(overview · diff · findings)"]
 
+  MA["/repos/:repoId/multi-agent<br/>configure run (PR + agents)"] --> MAR["/multi-agent/:runId<br/>results (columns · tabs · disagreements)"]
   AGENTS["/agents"] --> AGENT["/agents/:id<br/>editor (config · skills)"]
   SKILLS["/skills<br/>list · side panel (config · preview) · import"]
   SETTINGS["/settings/:section<br/>API keys · models"]
 
   PULLS -->|"GET /repos/:id/pulls · /repos/:id/index-state"| API
   PR -->|"GET /pulls/:id · /reviews · /pulls/:id/comments<br/>POST /pulls/:id/review · /findings/:id/(accept|dismiss)"| API
+  MA -->|"GET /repos/:id/pulls · /agents · /agent-estimates<br/>POST /pulls/:id/multi-agent-runs"| API
+  MAR -->|"GET /multi-agent-runs/:id · SSE /multi-agent-runs/:id/events<br/>POST /findings/:id/(accept|dismiss)"| API
   AGENTS -->|"/agents · /agents/:id · /agents/:id/skills"| API
   SKILLS -->|"/skills · /skills/:id · POST /skills/import/preview"| API
   SETTINGS -->|"/settings · /providers"| API

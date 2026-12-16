@@ -24,6 +24,14 @@ export type RepoRow = typeof t.repos.$inferSelect;
 import * as reviewRepo from './queries/review.repo.js';
 import * as runRepo from './queries/run.repo.js';
 import * as pullRepo from './queries/pull.repo.js';
+import * as multiAgentRepo from './queries/multi-agent.repo.js';
+import type {
+  AgentRunSample,
+  CreateMultiAgentRunInput,
+  CreateMultiAgentRunResult,
+  MultiAgentMemberRun,
+  MultiAgentRunRecord,
+} from '../domain/multi-agent/types.js';
 
 export class ReviewRepository implements ReviewsRepository {
   constructor(private db: Db) {}
@@ -63,7 +71,9 @@ export class ReviewRepository implements ReviewsRepository {
   }
 
   /** Reviews for a PR (newest first), each with its findings. */
-  reviewsForPull(prId: string): Promise<{ review: ReviewRow; findings: FindingRow[] }[]> {
+  reviewsForPull(
+    prId: string,
+  ): Promise<{ review: ReviewRow & reviewRepo.ReviewRunAttribution; findings: FindingRow[] }[]> {
     return reviewRepo.reviewsForPull(this.db, prId);
   }
 
@@ -128,6 +138,40 @@ export class ReviewRepository implements ReviewsRepository {
     return reviewRepo.setFindingDismissed(this.db, findingId, at);
   }
 
+  setFindingsAccepted(ids: string[], at: Date | null): Promise<void> {
+    return reviewRepo.setFindingsAccepted(this.db, ids, at);
+  }
+
+  setFindingsDismissed(ids: string[], at: Date | null): Promise<void> {
+    return reviewRepo.setFindingsDismissed(this.db, ids, at);
+  }
+
+  // ---- multi-agent runs ---------------------------------------------------
+
+  createMultiAgentRunUnlessActive(input: CreateMultiAgentRunInput): Promise<CreateMultiAgentRunResult> {
+    return multiAgentRepo.createMultiAgentRunUnlessActive(this.db, input);
+  }
+
+  completeMultiAgentRun(id: string, at: Date): Promise<void> {
+    return multiAgentRepo.completeMultiAgentRun(this.db, id, at);
+  }
+
+  getMultiAgentRun(workspaceId: string, id: string): Promise<MultiAgentRunRecord | undefined> {
+    return multiAgentRepo.getMultiAgentRun(this.db, workspaceId, id);
+  }
+
+  multiAgentMembers(id: string): Promise<MultiAgentMemberRun[]> {
+    return multiAgentRepo.multiAgentMembers(this.db, id);
+  }
+
+  agentRunSamples(workspaceId: string): Promise<AgentRunSample[]> {
+    return multiAgentRepo.agentRunSamples(this.db, workspaceId);
+  }
+
+  multiAgentRunIdForReview(reviewId: string): Promise<string | null> {
+    return multiAgentRepo.multiAgentRunIdForReview(this.db, reviewId);
+  }
+
   // ---- observability: agent_runs + run_traces ----------------------------
 
   /** Create an agent_runs row in `running` state; returns its id (= the runId). */
@@ -137,6 +181,8 @@ export class ReviewRepository implements ReviewsRepository {
     prId: string;
     provider: string | null;
     model: string | null;
+    agentName: string;
+    multiAgentRunId?: string | null;
   }): Promise<string> {
     return runRepo.createAgentRun(this.db, values);
   }
