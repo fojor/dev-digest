@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { MockGitHubClient } from '../src/adapters/mocks.js';
 import { ConfigError, ExternalServiceError } from '../src/platform/errors.js';
-import { makeCiAgentSource, makeCiGitHub, mapInstallFailure } from '../src/platform/ci-adapters.js';
+import { makeCiAgentSource, makeCiGitHub, mapInstallFailure, mapSyncFailure } from '../src/platform/ci-adapters.js';
+import { CiGitHubCallFailed } from '../src/modules/ci/domain/errors.js';
+import type { GitHubClient } from '@devdigest/shared';
 import type { AgentsRepository } from '../src/modules/agents/domain/ports.js';
 import type { SkillsRepository } from '../src/modules/skills/domain/ports.js';
 
@@ -27,6 +29,23 @@ describe('mapInstallFailure', () => {
     expect(mapInstallFailure(new ConfigError('GITHUB_TOKEN is not configured'))).toBe('no_token');
     expect(mapInstallFailure(ghError(404, 'Not Found'))).toBe('repo_unreachable');
     expect(mapInstallFailure(new Error('ECONNRESET'))).toBe('repo_unreachable');
+  });
+});
+
+describe('mapSyncFailure (NFR12)', () => {
+  it('403 and 401 are permission problems, not "unreachable"', () => {
+    expect(mapSyncFailure(ghError(403, 'Resource not accessible by personal access token'))).toBe('permission');
+    expect(mapSyncFailure(ghError(401, 'Bad credentials'))).toBe('permission');
+  });
+  it('404 is not_found; rate limit wins over 403', () => {
+    expect(mapSyncFailure(ghError(404, 'Not Found'))).toBe('not_found');
+    expect(mapSyncFailure(ghError(403, 'API rate limit exceeded', true))).toBe('rate_limited');
+    expect(mapSyncFailure(ghError(429, 'slow down'))).toBe('rate_limited');
+  });
+  it('missing token is no_token; network errors and 5xx are unreachable', () => {
+    expect(mapSyncFailure(new ConfigError('GITHUB_TOKEN is not configured'))).toBe('no_token');
+    expect(mapSyncFailure(new Error('ECONNRESET'))).toBe('unreachable');
+    expect(mapSyncFailure(ghError(502, 'Bad Gateway'))).toBe('unreachable');
   });
 });
 
@@ -78,5 +97,28 @@ describe('makeCiAgentSource', () => {
 
   it('names returns only the requested ids', async () => {
     expect([...(await source.names('w', ['a2', 'missing']))]).toEqual([['a2', 'Other']]);
+  });
+});
+
+describe('makeCiGitHub sync calls (NFR12)', () => {
+  it('a failing sync call throws CiGitHubCallFailed with the reason and HTTP status', async () => {
+    const client = {
+      async listWorkflowRuns() {
+        throw ghError(403, 'Resource not accessible by personal access token');
+      },
+    } as unknown as GitHubClient;
+    const gh = makeCiGitHub(async () => client);
+    const err = await gh
+      .listWorkflowRuns({ owner: 'acme', name: 'app' }, 'devdigest-review.yml', { createdAfter: null, limit: 5 })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(CiGitHubCallFailed);
+    expect(err).toMatchObject({ reason: 'permission', status: 403 });
+  });
+
+  it('no token configured surfaces as no_token', async () => {
+    const gh = makeCiGitHub(async () => {
+      throw new ConfigError('GITHUB_TOKEN is not configured');
+    });
+    await expect(gh.getPullState({ owner: 'acme', name: 'app' }, 1)).rejects.toMatchObject({ reason: 'no_token' });
   });
 });

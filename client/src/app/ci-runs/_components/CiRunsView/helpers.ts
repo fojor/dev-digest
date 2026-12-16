@@ -1,4 +1,4 @@
-import type { CiRunView } from "@devdigest/shared";
+import type { CiRunView, CiRunsPage } from "@devdigest/shared";
 import { formatCost } from "@/lib/format-cost";
 
 export const EM_DASH = "—";
@@ -46,5 +46,22 @@ export function rowCells(run: CiRunView): RowCells {
     findings: hasResult && run.findings ? String(run.findings.total) : EM_DASH,
     cost: hasResult ? formatCost(run.cost_usd) : EM_DASH,
     duration: formatDuration(run.duration_ms),
+  };
+}
+
+export interface SyncNotice {
+  /** Key under `runs.syncFailed.*`. */
+  reasonKey: NonNullable<CiRunsPage["sync"]["failure"]>;
+  /** `runs.syncUpTo` with the last good sync time, or `runs.syncNever`. */
+  key: "runs.syncUpTo" | "runs.syncNever";
+  time: string | null;
+}
+
+/** NFR12: the notice names WHY the sync failed (a 403 is not "could not reach GitHub"). */
+export function syncNotice(sync: CiRunsPage["sync"]): SyncNotice {
+  return {
+    reasonKey: sync.failure ?? "unreachable",
+    key: sync.up_to ? "runs.syncUpTo" : "runs.syncNever",
+    time: sync.up_to ? formatTime(sync.up_to) : null,
   };
 }

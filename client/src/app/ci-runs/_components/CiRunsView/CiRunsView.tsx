@@ -9,7 +9,7 @@ import type { CiRunView } from "@devdigest/shared";
 import { AppShell } from "@/components/app-shell";
 import { useCiRuns } from "@/lib/hooks/ci";
 import { useAutoSync } from "./hooks/useAutoSync";
-import { formatTime, rowCells } from "./helpers";
+import { rowCells, syncNotice } from "./helpers";
 import { s } from "./styles";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -67,6 +67,7 @@ export function CiRunsView() {
 
   const items = runs.data?.pages.flatMap((p) => p.items) ?? [];
   const syncState = runs.data?.pages[0]?.sync;
+  const notice = syncState?.unreachable ? syncNotice(syncState) : null;
 
   return (
     <AppShell crumb={crumb}>
@@ -84,9 +85,12 @@ export function CiRunsView() {
           </div>
         </div>
 
-        {syncState?.unreachable && (
+        {notice && (
           <p role="status" style={s.notice}>
-            {syncState.up_to ? tr("runs.unreachable", { time: formatTime(syncState.up_to) }) : tr("runs.unreachableNever")}
+            {t(notice.key, {
+              reason: t(`runs.syncFailed.${notice.reasonKey}`),
+              ...(notice.time ? { time: notice.time } : {}),
+            })}
           </p>
         )}
 

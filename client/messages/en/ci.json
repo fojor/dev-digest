@@ -9,8 +9,15 @@
     "refreshing": "Refreshing…",
     "loadMore": "Load more",
     "viewJob": "View job",
-    "unreachable": "Could not reach GitHub — showing runs up to {time}",
-    "unreachableNever": "Could not reach GitHub — no runs have been fetched yet",
+    "syncFailed": {
+      "unreachable": "Could not reach GitHub",
+      "rate_limited": "GitHub rate limit reached",
+      "permission": "GitHub refused access: the token needs Actions: Read on the installed repositories",
+      "not_found": "GitHub could not find an installed repository: check the token's repository access",
+      "no_token": "No GitHub token is configured in Settings"
+    },
+    "syncUpTo": "{reason} — showing runs up to {time}",
+    "syncNever": "{reason} — no runs have been fetched yet",
     "filters": {
       "last7Days": "Last 7 days",
       "allAgents": "All agents",

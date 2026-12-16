@@ -54,8 +54,8 @@ describe("useCiRuns", () => {
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
       return url.includes("cursor=c1")
-        ? json({ items: [run("2")], next_cursor: null, sync: { unreachable: false, up_to: null } })
-        : json({ items: [run("1")], next_cursor: "c1", sync: { unreachable: false, up_to: null } });
+        ? json({ items: [run("2")], next_cursor: null, sync: { unreachable: false, failure: null, up_to: null } })
+        : json({ items: [run("1")], next_cursor: "c1", sync: { unreachable: false, failure: null, up_to: null } });
     });
     const { result } = renderHook(() => useCiRuns(), { wrapper });
     await waitFor(() => expect(result.current.hasNextPage).toBe(true));
@@ -92,7 +92,7 @@ describe("useCiZip", () => {
 
 describe("useCiSync", () => {
   it("invalidates the runs query on success", async () => {
-    fetchMock.mockResolvedValue(json({ synced_at: "x", unreachable: false, recorded: 0, rejected: 0 }));
+    fetchMock.mockResolvedValue(json({ synced_at: "x", unreachable: false, failure: null, recorded: 0, rejected: 0 }));
     const spy = vi.spyOn(qc, "invalidateQueries");
     const { result } = renderHook(() => useCiSync(), { wrapper });
     await act(() => result.current.mutateAsync({}));

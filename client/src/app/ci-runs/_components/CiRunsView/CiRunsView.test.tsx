@@ -31,7 +31,7 @@ const run = (over: Partial<CiRunView> = {}): CiRunView => ({
 const page = (items: CiRunView[], over: Partial<CiRunsPage> = {}): CiRunsPage => ({
   items,
   next_cursor: null,
-  sync: { unreachable: false, up_to: null },
+  sync: { unreachable: false, failure: null, up_to: null },
   ...over,
 });
 
@@ -107,10 +107,24 @@ describe("CiRunsView", () => {
 
   it("shows the unreachable notice with the time of the last sync (NFR12)", () => {
     hooks.runs.mockReturnValue(
-      runsResult([page([run()], { sync: { unreachable: true, up_to: "2026-12-15T09:30:00Z" } })]),
+      runsResult([page([run()], { sync: { unreachable: true, failure: "unreachable", up_to: "2026-12-15T09:30:00Z" } })]),
     );
     mount();
     expect(screen.getByText("Could not reach GitHub — showing runs up to 2026-12-15 09:30")).toBeInTheDocument();
+  });
+
+  // Regression: a 403 (token without Actions: Read) was shown as "Could not reach GitHub".
+  it("names a permission failure instead of 'Could not reach GitHub' (NFR12)", () => {
+    hooks.runs.mockReturnValue(
+      runsResult([page([run()], { sync: { unreachable: true, failure: "permission", up_to: null } })]),
+    );
+    mount();
+    expect(
+      screen.getByText(
+        "GitHub refused access: the token needs Actions: Read on the installed repositories — no runs have been fetched yet",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Could not reach GitHub/)).not.toBeInTheDocument();
   });
 
   it("syncs on mount and again on Refresh (NFR4)", () => {

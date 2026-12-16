@@ -205,9 +205,19 @@ export type CiInstallResult = z.infer<typeof CiInstallResult>;
 export const CiSyncRequest = z.object({ agent_id: z.string().optional() });
 export type CiSyncRequest = z.infer<typeof CiSyncRequest>;
 
+/**
+ * Why the last sync of an installed repo failed (NFR12). `unreachable` = network, timeout or a
+ * GitHub 5xx; `permission` = 401/403 (e.g. the token lacks Actions: Read); `not_found` = 404 (the
+ * token has no access to the repo, or it was renamed); `no_token` = no GitHub token in Settings.
+ */
+export const CiSyncFailure = z.enum(['unreachable', 'rate_limited', 'permission', 'not_found', 'no_token']);
+export type CiSyncFailure = z.infer<typeof CiSyncFailure>;
+
 export const CiSyncResult = z.object({
   synced_at: z.string(),
+  /** True when any installed repo failed to sync; `failure` says why (the most actionable reason). */
   unreachable: z.boolean(),
+  failure: CiSyncFailure.nullable(),
   recorded: z.number().int(),
   rejected: z.number().int(),
 });
@@ -216,6 +226,6 @@ export type CiSyncResult = z.infer<typeof CiSyncResult>;
 export const CiRunsPage = z.object({
   items: z.array(CiRunView),
   next_cursor: z.string().nullable(),
-  sync: z.object({ unreachable: z.boolean(), up_to: z.string().nullable() }),
+  sync: z.object({ unreachable: z.boolean(), failure: CiSyncFailure.nullable(), up_to: z.string().nullable() }),
 });
 export type CiRunsPage = z.infer<typeof CiRunsPage>;

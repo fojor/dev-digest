@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { CiSyncService } from '../src/modules/ci/application/ci-sync.service.js';
+import { CiGitHubCallFailed } from '../src/modules/ci/domain/errors.js';
 import type {
   CiArtifactRead,
   CiGitHub,
@@ -84,7 +85,7 @@ function setup(initial: Installation[] = [inst()]) {
     runs: new Map<string, WorkflowRun[]>(),
     artifacts: new Map<number, CiArtifactRead>(),
     pr: 'open' as 'open' | 'closed' | 'merged',
-    fail: false,
+    fail: false as boolean | Error | ((repo: string) => Error | null),
     listed: [] as string[],
     artifactReads: [] as number[],
     gate: null as null | { started: number; release: () => void; wait: Promise<void> },
@@ -97,7 +98,11 @@ function setup(initial: Installation[] = [inst()]) {
         g.gate.started++;
         await g.gate.wait;
       }
-      if (g.fail) throw new Error('network down');
+      if (typeof g.fail === 'function') {
+        const err = g.fail(key);
+        if (err) throw err;
+      } else if (g.fail instanceof Error) throw g.fail;
+      else if (g.fail) throw new Error('network down');
       return g.runs.get(key) ?? [];
     },
     async readRunArtifactFile(_r: unknown, id: number): Promise<CiArtifactRead> {
@@ -289,10 +294,37 @@ describe('CiSyncService', () => {
   it('NFR12/E22 a GitHub failure reports unreachable and keeps stored runs', async () => {
     t.g.fail = true;
     const out = await t.svc.sync(WS);
-    expect(out.unreachable).toBe(true);
-    expect(t.store[0]!.lastSyncError).toBe('network down');
+    expect(out).toMatchObject({ unreachable: true, failure: 'unreachable' });
+    expect(t.store[0]!.lastSyncError).toBe('unreachable');
     expect(t.store[0]!.lastSyncedAt).toBeNull();
     expect(t.recorded).toHaveLength(0);
+  });
+
+  // Regression: a 403 (token without Actions: Read) used to be shown as "Could not reach GitHub".
+  it('NFR12 a permission failure is reported as permission, not as unreachable', async () => {
+    t.g.fail = new CiGitHubCallFailed('permission', 403);
+    const out = await t.svc.sync(WS);
+    expect(out).toMatchObject({ unreachable: true, failure: 'permission', recorded: 0 });
+    expect(t.store[0]!.lastSyncError).toBe('permission');
+  });
+
+  it('NFR12 a successful sync clears the stored failure reason', async () => {
+    t.store[0]!.lastSyncError = 'permission';
+    const out = await t.svc.sync(WS);
+    expect(out).toMatchObject({ unreachable: false, failure: null });
+    expect(t.store[0]!.lastSyncError).toBeNull();
+  });
+
+  it('NFR12 with several failing repos the most actionable reason wins', async () => {
+    const s = setup([
+      inst({ id: 'i1', repo: 'acme/app' }),
+      inst({ id: 'i2', agentId: 'a2', repo: 'acme/other' }),
+    ]);
+    s.g.fail = (repo) =>
+      repo === 'acme/app' ? new Error('socket hang up') : new CiGitHubCallFailed('not_found', 404);
+    const out = await s.svc.sync(WS);
+    expect(out.failure).toBe('not_found');
+    expect(s.store.map((i) => i.lastSyncError)).toEqual(['unreachable', 'not_found']);
   });
 
   it('NFR4 10 repositories are synced concurrently', async () => {

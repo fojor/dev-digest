@@ -1,5 +1,5 @@
 import { DomainError } from '../../_shared/domain/errors.js';
-import type { InstallFailureReason, WorkflowIssue } from './types.js';
+import type { InstallFailureReason, SyncFailure, WorkflowIssue } from './types.js';
 
 export class CiAgentNotFound extends DomainError {
   readonly code = 'agent_not_found';
@@ -54,5 +54,19 @@ export class CiNoTriggers extends DomainError {
   readonly code = 'ci_no_triggers';
   constructor() {
     super('Choose at least one pull_request trigger');
+  }
+}
+
+/**
+ * A GitHub call made while syncing CI runs failed; `reason` is what the user must fix (NFR12).
+ * Thrown by the CiGitHub port's sync methods, caught by CiSyncService — never reaches HTTP.
+ */
+export class CiGitHubCallFailed extends Error {
+  constructor(
+    readonly reason: SyncFailure,
+    readonly status?: number,
+  ) {
+    super(`GitHub call failed: ${reason}${status === undefined ? '' : ` (HTTP ${status})`}`);
+    this.name = 'CiGitHubCallFailed';
   }
 }

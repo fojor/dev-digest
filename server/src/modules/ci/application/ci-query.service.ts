@@ -6,6 +6,7 @@ import type {
   CiRunsRepository,
 } from '../domain/ports.js';
 import { activeCount, displayState } from '../domain/states.js';
+import { mostActionableFailure, parseSyncFailure } from '../domain/sync-failure.js';
 import { toInstallationView, toRunView } from './views.js';
 
 export interface CiQueryDeps {
@@ -48,13 +49,13 @@ export class CiQueryService {
     };
   }
 
-  /** The CI Runs page (AC31, NFR6) with the "could not reach GitHub" notice (NFR12). */
+  /** The CI Runs page (AC31, NFR6) with the sync-failure notice and its reason (NFR12). */
   async runsPage(workspaceId: string, cursor: string | null, limit = 50): Promise<CiRunsPage> {
     const [page, installs] = await Promise.all([
       this.deps.runs.listPage(workspaceId, cursor, limit),
       this.deps.installs.listForWorkspace(workspaceId),
     ]);
-    const unreachable = installs.some((i) => i.lastSyncError !== null);
+    const failure = mostActionableFailure(installs.map((i) => parseSyncFailure(i.lastSyncError)));
     const synced = installs.flatMap((i) => (i.lastSyncedAt ? [i.lastSyncedAt.getTime()] : []));
     const exported = installs.map((i) => i.exportedAt.getTime());
     // First run: no sync ever succeeded, so the earliest export time is the "up to" bound.
@@ -62,7 +63,7 @@ export class CiQueryService {
     return {
       items: page.items.map(toRunView),
       next_cursor: page.nextCursor,
-      sync: { unreachable, up_to: upTo === null ? null : new Date(upTo).toISOString() },
+      sync: { unreachable: failure !== null, failure, up_to: upTo === null ? null : new Date(upTo).toISOString() },
     };
   }
 }

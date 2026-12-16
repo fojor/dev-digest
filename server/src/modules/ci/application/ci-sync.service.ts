@@ -9,12 +9,15 @@ import type {
   InstallationPatch,
   ResultParser,
 } from '../domain/ports.js';
+import { CiGitHubCallFailed } from '../domain/errors.js';
 import { matchResult } from '../domain/result-match.js';
+import { mostActionableFailure } from '../domain/sync-failure.js';
 import { classifyRun, onPrState, replacedBy } from '../domain/states.js';
 import type {
   Installation,
   NewRecordedRun,
   RejectionReason,
+  SyncFailure,
   WorkflowRun,
 } from '../domain/types.js';
 import { CI_CHECK_NAME, RESULT_ARTIFACT_NAME, RESULT_FILE_NAME, WORKFLOW_FILE } from '../domain/workflow.js';
@@ -37,7 +40,7 @@ const GITHUB_TIMEOUT_MS = 8_000;
 interface Tally {
   recorded: number;
   rejected: number;
-  unreachable: boolean;
+  failures: SyncFailure[];
 }
 
 function repoRef(repo: string): CiRepoRef {
@@ -67,16 +70,18 @@ export class CiSyncService {
 
   async sync(workspaceId: string, opts: { agentId?: string } = {}): Promise<CiSyncResult> {
     const installs = await this.deps.installs.listSyncable(workspaceId, opts.agentId);
-    const tally: Tally = { recorded: 0, rejected: 0, unreachable: false };
+    const tally: Tally = { recorded: 0, rejected: 0, failures: [] };
 
     // Up to MAX_PARALLEL_REPOS installations at a time; one failing never stops the others.
     for (let i = 0; i < installs.length; i += MAX_PARALLEL_REPOS) {
       const batch = installs.slice(i, i + MAX_PARALLEL_REPOS);
       await Promise.all(batch.map((inst) => this.syncOne(inst, tally)));
     }
+    const failure = mostActionableFailure(tally.failures);
     return {
       synced_at: this.deps.clock.now().toISOString(),
-      unreachable: tally.unreachable,
+      unreachable: failure !== null,
+      failure,
       recorded: tally.recorded,
       rejected: tally.rejected,
     };
@@ -93,8 +98,18 @@ export class CiSyncService {
       patch.lastSyncedAt = this.deps.clock.now();
       patch.lastSyncError = null;
     } catch (err) {
-      tally.unreachable = true;
-      patch.lastSyncError = err instanceof Error ? err.message.slice(0, 500) : 'GitHub request failed';
+      // NFR12: keep WHY it failed — a 403 (token lacks Actions: Read) is not a network problem.
+      // Anything that is not a classified GitHub failure (timeouts included) is `unreachable`.
+      const reason: SyncFailure = err instanceof CiGitHubCallFailed ? err.reason : 'unreachable';
+      tally.failures.push(reason);
+      patch.lastSyncError = reason;
+      this.deps.log.info({
+        event: 'ci.sync.failed',
+        repo: inst.repo,
+        reason,
+        status: err instanceof CiGitHubCallFailed ? err.status : undefined,
+        error: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
+      });
     }
     await this.deps.installs.update(inst.id, patch).catch((err: unknown) => {
       this.deps.log.info({ event: 'ci.sync.update_failed', repo: inst.repo, error: String(err) });

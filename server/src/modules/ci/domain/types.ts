@@ -21,6 +21,9 @@ export type RejectionReason =
   | 'commit_mismatch'
   | 'agent_mismatch';
 
+/** Why syncing one installed repo failed (NFR12); stored in `last_sync_error`. */
+export type SyncFailure = 'unreachable' | 'rate_limited' | 'permission' | 'not_found' | 'no_token';
+
 export type InstallFailureReason =
   | 'no_token'
   | 'workflow_permission'

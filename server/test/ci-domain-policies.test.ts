@@ -1,3 +1,4 @@
+import { mostActionableFailure, parseSyncFailure } from '../src/modules/ci/domain/sync-failure.js';
 import { describe, it, expect } from 'vitest';
 import { LineCounter, parseDocument, isMap, isSeq, isPair, type Node } from 'yaml';
 import type { YamlCodec } from '../src/modules/ci/domain/ports.js';
@@ -333,5 +334,18 @@ describe('installation states (AC33, AC34, AC36, AC42)', () => {
     expect(classifyRun({ conclusion: 'failure' }, 'missing')).toBe('failed');
     expect(classifyRun({ conclusion: 'cancelled' }, 'missing')).toBe('cancelled');
     expect(classifyRun({ conclusion: 'success' }, 'missing')).toBe('skip');
+  });
+});
+
+describe('sync failure reasons (NFR12)', () => {
+  it('reads stored reason codes; legacy free-text errors count as unreachable', () => {
+    expect(parseSyncFailure(null)).toBeNull();
+    expect(parseSyncFailure('permission')).toBe('permission');
+    expect(parseSyncFailure('GitHub request failed')).toBe('unreachable');
+  });
+  it('picks the most actionable reason across repos', () => {
+    expect(mostActionableFailure([null, 'unreachable', 'permission', 'rate_limited'])).toBe('permission');
+    expect(mostActionableFailure(['unreachable', 'no_token'])).toBe('no_token');
+    expect(mostActionableFailure([null, null])).toBeNull();
   });
 });

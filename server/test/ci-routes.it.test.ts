@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { ExternalServiceError } from '../src/platform/errors.js';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -308,10 +309,25 @@ d('ci routes (Testcontainers pg, mock GitHub)', () => {
     });
     const sync = await post('/ci/sync');
     expect(sync.statusCode).toBe(200);
-    expect(sync.json().unreachable).toBe(true);
+    expect(sync.json()).toMatchObject({ unreachable: true, failure: 'unreachable' });
     const page = (await app.inject({ method: 'GET', url: '/ci/runs' })).json();
-    expect(page.sync.unreachable).toBe(true);
+    expect(page.sync).toMatchObject({ unreachable: true, failure: 'unreachable' });
     expect(page.sync.up_to).toBeTruthy();
+    expect(page.items).toHaveLength(2);
+  });
+
+  // Regression: a token without Actions: Read got 403 and the page said "Could not reach GitHub".
+  it('NFR12: a 403 from GitHub is reported as a permission problem', async () => {
+    Object.defineProperty(ghOpts, 'runs', {
+      get() {
+        throw new ExternalServiceError('GitHub request failed', { status: 403, githubMessage: 'Resource not accessible' });
+      },
+      configurable: true,
+    });
+    const sync = await post('/ci/sync');
+    expect(sync.json()).toMatchObject({ unreachable: true, failure: 'permission' });
+    const page = (await app.inject({ method: 'GET', url: '/ci/runs' })).json();
+    expect(page.sync.failure).toBe('permission');
     expect(page.items).toHaveLength(2);
   });
 });

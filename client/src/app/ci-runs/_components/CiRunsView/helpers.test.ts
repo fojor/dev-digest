@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CiRunView } from "@devdigest/shared";
-import { formatDuration, rowCells, verdictKey } from "./helpers";
+import { formatDuration, rowCells, verdictKey, syncNotice } from "./helpers";
 
 const run = (over: Partial<CiRunView> = {}): CiRunView => ({
   id: "1",
@@ -45,5 +45,22 @@ describe("formatDuration / verdictKey", () => {
   it("maps verdicts", () => {
     expect(verdictKey("APPROVE")).toBe("approve");
     expect(verdictKey(null)).toBeNull();
+  });
+});
+
+describe("syncNotice (NFR12)", () => {
+  it("keeps the failure reason and the last good sync time", () => {
+    expect(syncNotice({ unreachable: true, failure: "permission", up_to: "2026-12-15T09:30:00Z" })).toEqual({
+      reasonKey: "permission",
+      key: "runs.syncUpTo",
+      time: "2026-12-15 09:30",
+    });
+  });
+  it("falls back to unreachable and to 'never fetched'", () => {
+    expect(syncNotice({ unreachable: true, failure: null, up_to: null })).toEqual({
+      reasonKey: "unreachable",
+      key: "runs.syncNever",
+      time: null,
+    });
   });
 });
