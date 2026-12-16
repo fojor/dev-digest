@@ -11,3 +11,12 @@ export class RunnerError extends Error {
     this.name = 'RunnerError';
   }
 }
+
+/** Replace every exact occurrence of a secret value in `text` with `***`. */
+export function redact(text: string, secrets: ReadonlyArray<string | undefined>): string {
+  let out = text;
+  for (const s of secrets) {
+    if (s) out = out.split(s).join('***');
+  }
+  return out;
+}

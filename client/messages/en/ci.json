@@ -7,6 +7,10 @@
     "autoRefresh": "auto-refresh on",
     "refresh": "Refresh",
     "refreshing": "Refreshing…",
+    "loadMore": "Load more",
+    "viewJob": "View job",
+    "unreachable": "Could not reach GitHub — showing runs up to {time}",
+    "unreachableNever": "Could not reach GitHub — no runs have been fetched yet",
     "filters": {
       "last7Days": "Last 7 days",
       "allAgents": "All agents",
@@ -14,11 +18,16 @@
       "allStatuses": "All statuses"
     },
     "table": {
+      "caption": "CI runs",
+      "repository": "Repository",
       "timestamp": "Timestamp",
       "pullRequest": "Pull request",
+      "agent": "Agent",
+      "verdict": "Verdict",
       "source": "Source",
       "findings": "Findings",
       "cost": "Cost",
+      "duration": "Duration",
       "status": "Status"
     },
     "view": "View",
@@ -27,6 +36,16 @@
       "noFindings": "No findings",
       "failed": "Failed",
       "running": "Running"
+    },
+    "runStatus": {
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "verdict": {
+      "approve": "Approve",
+      "requestChanges": "Request changes",
+      "comment": "Comment"
     }
   },
   "exportWizard": {
@@ -37,6 +56,7 @@
     "continue": "Continue",
     "install": "Install",
     "installing": "Installing…",
+    "stepAnnouncement": "Step {current} of {total}, {name}",
     "steps": {
       "target": "Target",
       "preview": "Preview",
@@ -57,10 +77,36 @@
     "repoLabel": "Target repository",
     "repoHint": "owner/name — the repo to add the workflow to",
     "repoPlaceholder": "acme/payments-api",
+    "modelUnavailable": "{model} is not available on OpenRouter. Pick an OpenRouter model in the agent's Config tab to export it to CI.",
+    "replaceConfirm": "{repo} already runs {agent}; replace it?",
     "filesToCreate": "FILES TO CREATE",
     "generating": "Generating…",
     "editable": "editable",
+    "runnerMeta": "version {version} · {size}",
+    "workflowRule": {
+      "invalidYaml": "The workflow is not valid YAML",
+      "forbiddenTrigger": "Only pull_request triggers are allowed",
+      "permissionTooBroad": "Token permissions are broader than contents: read and pull-requests: write",
+      "permissionsMissing": "The workflow must declare its permissions",
+      "unpinnedAction": "This action is not pinned to a full commit SHA"
+    },
+    "lineRule": "Line {line}: {rule}",
     "triggerLabel": "Trigger",
+    "triggers": {
+      "opened": "pull_request:opened",
+      "synchronize": "pull_request:synchronize",
+      "reopened": "pull_request:reopened"
+    },
+    "secretsLabel": "Secrets expected",
+    "secretAutoProvided": "Auto-provided by Actions",
+    "secretOpenRouterDesc": "Your OpenRouter key — the same BYO key the studio uses",
+    "secretReady": "ready",
+    "secretStatus": {
+      "set": "set",
+      "notSet": "not set",
+      "unknown": "unknown"
+    },
+    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs.",
     "postResultsLabel": "Post results as",
     "postAs": {
       "githubReview": "GitHub review",
@@ -68,21 +114,79 @@
       "none": "None (exit code only)"
     },
     "blockMergeTitle": "Block merge on findings",
-    "blockMergeDesc": "Requires a GitHub App — not available with PAT in local mode",
+    "blockMergeDesc": "To block merges: set Fail CI on (CI tab) so the run exits non-zero, then add a required status check in the repo's GitHub branch protection. No GitHub App needed.",
+    "blockMergeHint": "Blocking merges requires Fail CI on (CI tab) plus a required status check in the repo's ruleset or branch protection. A REQUEST_CHANGES review alone blocks only under configured review rules.",
+    "checkNameLabel": "Required check name",
+    "copy": "Copy",
+    "copied": "Copied",
+    "replaceEditsConfirm": "Replace your manual edits to devdigest-review.yml?",
+    "replaceEditsYes": "Replace",
+    "replaceEditsNo": "Keep my edits",
     "installCardTitle": "Open a PR with these files",
     "installCardBody": "DevDigest opens a PR in {repo} titled “Add DevDigest CI review” with the {count} generated files.",
-    "ownerRepo": "owner/repo",
-    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs."
+    "installZipTitle": "Copy files as a zip",
+    "installZipBody": "add them manually",
+    "repoSelectPlaceholder": "Select a repository",
+    "previewError": "Could not generate the files.",
+    "checkingWorkflow": "Checking the workflow…",
+    "done": "Done",
+    "zipDownloaded": "The zip was downloaded.",
+    "installReason": {
+      "unknown": "The pull request could not be created.",
+      "noToken": "No GitHub token is configured in Settings.",
+      "workflowPermission": "The GitHub token lacks the workflow permission needed to create workflow files.",
+      "contentsPermission": "The GitHub token lacks write access to the repository contents.",
+      "repoUnreachable": "The repository could not be reached on GitHub.",
+      "rateLimited": "GitHub rate limit reached. Try again later."
+    },
+    "viewPr": "View pull request",
+    "publicWarning": "{repo} is public: the agent's system prompt and skills will be readable by anyone.",
+    "prTitle": "Add DevDigest CI review",
+    "ownerRepo": "owner/repo"
   },
   "ciTab": {
-    "heading": "Continuous Integration",
+    "heading": "CI deployment",
     "subtitle": "Run this agent automatically on pull requests in a target repo.",
+    "activeIn": "Active in {count} repos",
+    "updateConfig": "Update CI config",
+    "addToCi": "Add to CI",
+    "addRepository": "Add repository",
+    "failOnLabel": "Fail CI on",
+    "recentRuns": "Recent CI runs",
+    "target": "GitHub Actions",
+    "noRuns": "No CI runs for this agent yet.",
+    "state": {
+      "prOpen": "PR open",
+      "prClosed": "PR closed",
+      "manual": "Manual — awaiting first run",
+      "active": "Active",
+      "outdated": "Outdated — exported v{exported}, current v{current}",
+      "replaced": "Replaced by {agent}"
+    },
+    "lastRejected": "Last result rejected: {reason}",
+    "rejection": {
+      "format": "the result file has an invalid format",
+      "tooLarge": "the result file is larger than 1 MB",
+      "repositoryMismatch": "the result belongs to another repository",
+      "prMismatch": "the result belongs to another pull request",
+      "commitMismatch": "the result belongs to another commit",
+      "agentMismatch": "the result belongs to another agent"
+    },
     "exportToCi": "Export to CI",
     "publish": "Publish to CI",
     "update": "Update CI",
     "noRepo": "Connect a repository first",
-    "empty": "Not deployed to CI yet. Use “Publish to CI” to open a PR that adds the workflow + agent config.",
-    "installed": "installed {date}"
+    "empty": "Not deployed to CI yet. Use “Add to CI” to open a PR that adds the workflow + agent config.",
+    "installed": "installed {date}",
+    "loading": "Loading CI deployment…",
+    "loadError": "Could not load the CI deployment.",
+    "exportedVersion": "exported v{version}",
+    "ago": {
+      "now": "just now",
+      "minutes": "{n}m ago",
+      "hours": "{n}h ago",
+      "days": "{n}d ago"
+    }
   },
   "publishDialog": {
     "title": "Publish to CI",

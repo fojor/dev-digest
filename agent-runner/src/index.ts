@@ -21,16 +21,23 @@ import path from 'node:path';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { OpenRouterProvider } from '@devdigest/reviewer-core';
 import { runCi, type PostAs } from './run.js';
+import { redact } from './errors.js';
 
-function resolvePostAs(value: string | undefined): PostAs {
+/** Unset/empty → `github_review`; any other unknown value is a hard fail (null). */
+export function resolvePostAs(value: string | undefined): PostAs | null {
+  if (value === undefined || value === '') return 'github_review';
   if (value === 'github_review' || value === 'pr_comment' || value === 'none') return value;
-  return 'github_review';
+  return null;
 }
 
 export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number> {
   const devdigestDir = env.DEVDIGEST_DIR ?? path.join(process.cwd(), '.devdigest');
   const resultPath = env.DEVDIGEST_RESULT_PATH ?? path.join(process.cwd(), 'devdigest-result.json');
   const postAs = resolvePostAs(env.DEVDIGEST_POST_AS);
+  if (postAs === null) {
+    console.error('[agent-runner] FAILED: DEVDIGEST_POST_AS must be github_review, pr_comment or none');
+    return 1;
+  }
 
   // No global LLM client — always injected (reviewer-core invariant). An empty
   // key still constructs the provider; the first `completeStructured` call
@@ -50,7 +57,9 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   });
 
   if (result.artifact === null) {
-    console.error(`[agent-runner] FAILED: ${result.error}`);
+    console.error(
+      `[agent-runner] FAILED: ${redact(result.error, [env.OPENROUTER_API_KEY, env.GITHUB_TOKEN])}`,
+    );
   } else {
     console.log(
       `[agent-runner] findings=${result.artifact.findings_count} blockers=${result.blockers} ` +

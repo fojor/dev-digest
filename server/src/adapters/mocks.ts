@@ -17,6 +17,11 @@ import type {
   PathPullHistory,
   OpenPrPayload,
   CommitFilesPayload,
+  RepoInfo,
+  PullState,
+  WorkflowRunMeta,
+  RunArtifactRead,
+  DirectoryEntry,
   IssueMeta,
   GitClient,
   CloneOptions,
@@ -140,6 +145,22 @@ export interface MockGitHubOptions {
   comments?: PrReviewComment[];
   /** Overrides the fixture returned by listMergedPullsForPaths. */
   history?: PathPullHistory[];
+  /** CI export: repository facts (default: `main`, private). */
+  repoInfo?: RepoInfo;
+  /** Actions secret names; `null` = the token may not list them. Default: none set. */
+  secretNames?: string[] | null;
+  /** Files by path (default branch) for listDirectory / readTextFile. */
+  files?: Record<string, string>;
+  /** Pull request states by number (default `open`). */
+  pullStates?: Record<number, PullState>;
+  /** Workflow runs returned by listWorkflowRuns (any workflow file). */
+  runs?: WorkflowRunMeta[];
+  /** Artifact reads by `<runId>`; missing key = `{ kind: 'missing' }`. */
+  artifacts?: Record<number, RunArtifactRead>;
+  /** Job URLs by run id. */
+  jobUrls?: Record<number, string>;
+  /** Make the named method throw this error (e.g. an ExternalServiceError). */
+  failOn?: Partial<Record<'commitFiles' | 'openPullRequest' | 'findOpenPr' | 'getRepoInfo', Error>>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -230,19 +251,92 @@ export class MockGitHubClient implements GitHubClient {
     };
   }
 
-  async openPullRequest(_repo: RepoRef, payload: OpenPrPayload): Promise<{ url: string }> {
+  async openPullRequest(
+    _repo: RepoRef,
+    payload: OpenPrPayload,
+  ): Promise<{ url: string; number: number }> {
+    if (this.opts.failOn?.openPullRequest) throw this.opts.failOn.openPullRequest;
     this.openedPrs.push(payload);
-    return { url: 'https://github.com/mock/mock/pull/1' };
+    return { url: 'https://github.com/mock/mock/pull/1', number: 1 };
   }
 
   async commitFiles(_repo: RepoRef, payload: CommitFilesPayload): Promise<{ branch: string }> {
+    if (this.opts.failOn?.commitFiles) throw this.opts.failOn.commitFiles;
     this.committed.push(payload);
     return { branch: payload.branch };
   }
 
-  async findOpenPr(_repo: RepoRef, branch: string): Promise<{ url: string } | null> {
+  async findOpenPr(_repo: RepoRef, branch: string): Promise<{ url: string; number: number } | null> {
+    if (this.opts.failOn?.findOpenPr) throw this.opts.failOn.findOpenPr;
     const pr = this.openedPrs.find((p) => p.head === branch);
-    return pr ? { url: 'https://github.com/mock/mock/pull/1' } : null;
+    return pr ? { url: 'https://github.com/mock/mock/pull/1', number: 1 } : null;
+  }
+
+  async getRepoInfo(_repo: RepoRef): Promise<RepoInfo> {
+    if (this.opts.failOn?.getRepoInfo) throw this.opts.failOn.getRepoInfo;
+    return this.opts.repoInfo ?? { defaultBranch: 'main', visibility: 'private' };
+  }
+
+  async listActionsSecretNames(_repo: RepoRef): Promise<string[] | null> {
+    return this.opts.secretNames === undefined ? [] : this.opts.secretNames;
+  }
+
+  async listDirectory(_repo: RepoRef, path: string): Promise<DirectoryEntry[]> {
+    const prefix = path.endsWith('/') ? path : `${path}/`;
+    const seen = new Map<string, DirectoryEntry>();
+    for (const p of Object.keys(this.opts.files ?? {})) {
+      if (!p.startsWith(prefix)) continue;
+      const rest = p.slice(prefix.length);
+      const [head, ...tail] = rest.split('/');
+      if (!head) continue;
+      seen.set(head, {
+        name: head,
+        path: `${prefix}${head}`,
+        type: tail.length > 0 ? 'dir' : 'file',
+      });
+    }
+    return [...seen.values()];
+  }
+
+  async readTextFile(_repo: RepoRef, path: string, maxBytes: number): Promise<string | null> {
+    const text = this.opts.files?.[path];
+    if (text === undefined || Buffer.byteLength(text) > maxBytes) return null;
+    return text;
+  }
+
+  async getPullState(_repo: RepoRef, n: number): Promise<PullState> {
+    return this.opts.pullStates?.[n] ?? 'open';
+  }
+
+  async listWorkflowRuns(
+    _repo: RepoRef,
+    _workflowFile: string,
+    opts: { createdAfter: string | null; limit: number },
+  ): Promise<WorkflowRunMeta[]> {
+    const after = opts.createdAfter ? Date.parse(opts.createdAfter) : -Infinity;
+    return (this.opts.runs ?? [])
+      .filter((r) => Date.parse(r.createdAt) >= after)
+      .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+      .slice(0, opts.limit);
+  }
+
+  async getRunJobUrl(
+    _repo: RepoRef,
+    runId: number,
+    _attempt: number,
+    _jobName: string,
+  ): Promise<string | null> {
+    return this.opts.jobUrls?.[runId] ?? null;
+  }
+
+  async readRunArtifactFile(
+    _repo: RepoRef,
+    runId: number,
+    _artifactName: string,
+    _fileName: string,
+    _maxBytes: number,
+  ): Promise<RunArtifactRead> {
+    return this.opts.artifacts?.[runId] ?? { kind: 'missing' };
   }
 
   async getIssue(_repo: RepoRef, n: number): Promise<IssueMeta> {
