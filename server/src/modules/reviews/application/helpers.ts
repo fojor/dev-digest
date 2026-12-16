@@ -24,6 +24,8 @@ export interface ReviewDto {
   agent_id: string | null;
   run_id: string | null;
   agent_name?: string | null;
+  agent_deleted?: boolean | null;
+  multi_agent_run_id?: string | null;
   kind: 'summary' | 'review';
   verdict: string | null;
   summary: string | null;
@@ -66,7 +68,9 @@ export function reviewToDto(
     pr_id: review.prId,
     agent_id: review.agentId,
     run_id: review.runId,
-    agent_name: agentName ?? null,
+    agent_name: review.agentName ?? agentName ?? null,
+    agent_deleted: review.agentDeleted ?? false,
+    multi_agent_run_id: review.multiAgentRunId ?? null,
     kind: review.kind as 'summary' | 'review',
     verdict: review.verdict,
     summary: review.summary,

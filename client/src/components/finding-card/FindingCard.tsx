@@ -19,7 +19,7 @@ import {
   type Category,
 } from "@devdigest/ui";
 import type { FindingRecord, FindingActionKind, EvalCaseLink } from "@devdigest/shared";
-import { TurnIntoEvalAction } from "../TurnIntoEvalAction";
+import { TurnIntoEvalAction } from "./_components/TurnIntoEvalAction";
 import { SEV_COLOR, SEV_COLOR_FALLBACK } from "./constants";
 import { lineLabel } from "./helpers";
 import { githubBlobUrl } from "@/lib/github-urls";
@@ -35,6 +35,7 @@ export function FindingCard({
   headSha,
   agentId,
   evalLink,
+  extra,
 }: {
   f: FindingRecord;
   focused?: boolean;
@@ -47,6 +48,8 @@ export function FindingCard({
   agentId?: string | null;
   /** Eval case already created from this finding, if any. */
   evalLink?: EvalCaseLink | null;
+  /** Caller-translated note rendered in the meta row (e.g. "Also found by …"). */
+  extra?: React.ReactNode;
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
@@ -78,6 +81,7 @@ export function FindingCard({
               {f.file}:{lineLabel(f)}
             </MonoLink>
             <ConfidenceNum value={f.confidence} />
+            {extra}
           </div>
         </div>
         <Icon.ChevronDown size={16} style={s.chevron(expanded)} />

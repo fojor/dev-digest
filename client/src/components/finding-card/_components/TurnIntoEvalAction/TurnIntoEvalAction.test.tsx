@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { EvalCaseLink, FindingRecord } from "@devdigest/shared";
-import evalCases from "../../../../../../../../messages/en/evalCases.json";
+import evalCases from "../../../../../messages/en/evalCases.json";
 
 const draft = { name: "draft-case" };
 const stored = { id: "c1", name: "stored-case" };

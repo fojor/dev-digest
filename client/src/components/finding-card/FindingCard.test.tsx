@@ -2,8 +2,8 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord } from "@devdigest/shared";
-import messages from "../../../../../../../../messages/en/prReview.json";
-import evalCases from "../../../../../../../../messages/en/evalCases.json";
+import messages from "../../../messages/en/prReview.json";
+import evalCases from "../../../messages/en/evalCases.json";
 import { FindingCard } from "./FindingCard";
 
 afterEach(cleanup);
@@ -61,6 +61,19 @@ describe("FindingCard (smoke, both themes)", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByRole("button", { name: "Turn into eval case" })).toBeEnabled();
+  });
+
+  it("AC29: expanded card has no Learn / Reply actions", () => {
+    renderWithIntl(<FindingCard f={FINDING} agentId="a1" defaultExpanded onAction={() => {}} />);
+    expect(screen.getByText("Accept")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Turn into eval case" })).toBeInTheDocument();
+    expect(screen.queryByText(/learn/i)).toBeNull();
+    expect(screen.queryByText(/reply/i)).toBeNull();
+  });
+
+  it("AC23: renders the extra node in the meta row", () => {
+    renderWithIntl(<FindingCard f={FINDING} extra={<span>Also found by Security</span>} />);
+    expect(screen.getByText("Also found by Security")).toBeInTheDocument();
   });
 
   it("fires accept/dismiss actions", () => {

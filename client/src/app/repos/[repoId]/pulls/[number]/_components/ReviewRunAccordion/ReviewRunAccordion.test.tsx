@@ -78,3 +78,19 @@ describe("ReviewRunAccordion targeting", () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("ReviewRunAccordion deleted agent (AC35)", () => {
+  it("appends the deleted suffix after the name", () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+        <ReviewRunAccordion review={{ ...REVIEW, agent_deleted: true }} prId="pr1" />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText(/Security Reviewer\s+\(deleted\)/)).toBeInTheDocument();
+  });
+
+  it("shows the plain name otherwise", () => {
+    render(ui({}));
+    expect(screen.queryByText(/\(deleted\)/)).not.toBeInTheDocument();
+  });
+});

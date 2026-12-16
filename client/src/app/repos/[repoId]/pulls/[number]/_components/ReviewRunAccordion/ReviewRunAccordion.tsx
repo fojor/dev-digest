@@ -96,7 +96,9 @@ export function ReviewRunAccordion({
         }}
       >
         <Icon.Cpu size={15} style={{ color: "var(--text-muted)" }} />
-        <span style={{ fontWeight: 600, fontSize: 14 }}>{review.agent_name ?? t("reviewRun.agentFallback")}</span>
+        <span style={{ fontWeight: 600, fontSize: 14 }}>{review.agent_name ?? t("reviewRun.agentFallback")}
+          {review.agent_deleted ? ` ${t("reviewRun.deletedSuffix")}` : ""}
+        </span>
         {review.verdict && (
           <Badge color={verdictColor} bg="transparent">
             {review.verdict.replace("_", " ")}

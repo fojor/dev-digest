@@ -60,7 +60,7 @@ export async function insertFindings(
 export async function reviewsForPull(
   db: Db,
   prId: string,
-): Promise<{ review: ReviewRow; findings: FindingRow[] }[]> {
+): Promise<{ review: ReviewRow & ReviewRunAttribution; findings: FindingRow[] }[]> {
   const reviews = await db
     .select()
     .from(t.reviews)
@@ -69,10 +69,42 @@ export async function reviewsForPull(
   if (reviews.length === 0) return [];
   const ids = reviews.map((r) => r.id);
   const findings = await db.select().from(t.findings).where(inArray(t.findings.reviewId, ids));
-  return reviews.map((review) => ({
-    review,
-    findings: findings.filter((f) => f.reviewId === review.id),
-  }));
+
+  // Attribution comes from the review's agent run: the name at run start, whether
+  // the agent was deleted since, and the multi-agent run it belongs to.
+  const runIds = reviews.flatMap((r) => (r.runId ? [r.runId] : []));
+  const runs =
+    runIds.length > 0
+      ? await db
+          .select({
+            id: t.agentRuns.id,
+            agentId: t.agentRuns.agentId,
+            agentName: t.agentRuns.agentName,
+            multiAgentRunId: t.agentRuns.multiAgentRunId,
+          })
+          .from(t.agentRuns)
+          .where(inArray(t.agentRuns.id, runIds))
+      : [];
+  const runById = new Map(runs.map((r) => [r.id, r]));
+
+  return reviews.map((review) => {
+    const run = review.runId ? runById.get(review.runId) : undefined;
+    return {
+      review: {
+        ...review,
+        agentName: run?.agentName ?? null,
+        agentDeleted: run ? run.agentId === null : false,
+        multiAgentRunId: run?.multiAgentRunId ?? null,
+      },
+      findings: findings.filter((f) => f.reviewId === review.id),
+    };
+  });
+}
+
+export interface ReviewRunAttribution {
+  agentName?: string | null;
+  agentDeleted?: boolean;
+  multiAgentRunId?: string | null;
 }
 
 export async function getReview(db: Db, reviewId: string): Promise<ReviewRow | undefined> {
@@ -129,6 +161,17 @@ export async function setFindingAccepted(
     .where(eq(t.findings.id, findingId))
     .returning();
   return row;
+}
+
+/** Stamp several findings in one statement; accept clears dismiss and vice versa. */
+export async function setFindingsAccepted(db: Db, ids: string[], at: Date | null): Promise<void> {
+  if (ids.length === 0) return;
+  await db.update(t.findings).set({ acceptedAt: at, dismissedAt: null }).where(inArray(t.findings.id, ids));
+}
+
+export async function setFindingsDismissed(db: Db, ids: string[], at: Date | null): Promise<void> {
+  if (ids.length === 0) return;
+  await db.update(t.findings).set({ dismissedAt: at, acceptedAt: null }).where(inArray(t.findings.id, ids));
 }
 
 export async function setFindingDismissed(

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SKIP_REASONS } from "./constants";
 import { docOrigin, skipReasonKey, toolCallKeys } from "./helpers";
-import runs from "../../../../../../../../messages/en/runs.json";
+import runs from "../../../messages/en/runs.json";
 
 
 describe("toolCallKeys", () => {

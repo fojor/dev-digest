@@ -43,7 +43,15 @@
     "running": "Running…",
     "runReview": "Run Review",
     "mergedWarning": "Already merged — review is informational",
-    "mergedTooltip": "This PR is already merged; running a review won’t affect the merged code."
+    "mergedTooltip": "This PR is already merged; running a review won’t affect the merged code.",
+    "pickHeading": "PICK AGENTS TO RUN",
+    "clear": "Clear",
+    "runMulti": "Run multi-agent review ({count})",
+    "disabledHint": "disabled",
+    "noEstimate": "no estimate",
+    "noAgents": "No agents yet — create one",
+    "activeRun": "A multi-agent review is already running for this PR",
+    "openActiveRun": "Open its results"
   },
   "runStatus": {
     "elapsed": "Running · {count} agent(s)",
@@ -128,7 +136,8 @@
     "goToReview": "Jump to this run’s findings below",
     "openTrace": "Open run trace & logs",
     "tokens": "{count, number} tok",
-    "deleteRun": "Delete run"
+    "deleteRun": "Delete run",
+    "openMultiAgent": "Open multi-agent results"
   },
   "detail": {
     "loadErrorTitle": "Couldn't load this pull request",
@@ -156,7 +165,8 @@
     "blockers": "{count, plural, one { · # blocker} other { · # blockers}}",
     "deleteConfirm": "Delete this \"{agent}\" review run and its findings?",
     "agentConfirmFallback": "agent",
-    "delete": "Delete this review run"
+    "delete": "Delete this review run",
+    "deletedSuffix": "(deleted)"
   },
   "diffTab": {
     "filesChanged": "Files changed · {count} files",

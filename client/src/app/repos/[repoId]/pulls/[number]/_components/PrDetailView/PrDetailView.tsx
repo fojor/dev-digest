@@ -17,7 +17,7 @@ import { FindingsTab } from "../FindingsTab";
 import { DiffTab } from "../DiffTab";
 import { useElementHeight } from "./hooks/useElementHeight";
 import { fileFocusUrl, parseFocusParams, withoutFocus } from "./helpers";
-import RunTraceDrawer from "../RunTraceDrawer";
+import RunTraceDrawer from "@/components/run-trace-drawer";
 import { usePullDetail, usePulls } from "@/lib/hooks";
 import { useQueryClient } from "@tanstack/react-query";
 import {
