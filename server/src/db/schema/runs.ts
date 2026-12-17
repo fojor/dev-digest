@@ -31,7 +31,12 @@ export const agentRuns = pgTable('agent_runs', {
   score: integer('score'),
   /** Findings that tripped the agent's gate (severity ≥ ciFailOn). */
   blockers: integer('blockers'),
+  /** Multi-agent run this agent run belongs to; null for single-agent runs. */
+  multiAgentRunId: uuid('multi_agent_run_id').references(() => multiAgentRuns.id, { onDelete: 'set null' }),
+  /** Agent name at run start (survives rename and delete of the agent). */
+  agentName: text('agent_name'),
 }, (t) => ({
+  multiAgentRunIdx: index('agent_runs_multi_agent_run_idx').on(t.multiAgentRunId),
   // Run history per PR, newest first; SET NULL scan when an agent is deleted.
   prRanAtIdx: index('agent_runs_pr_ran_at_idx').on(t.prId, t.ranAt),
   agentIdx: index('agent_runs_agent_idx').on(t.agentId),
@@ -80,4 +85,8 @@ export const multiAgentRuns = pgTable('multi_agent_runs', {
     .notNull()
     .references(() => pullRequests.id, { onDelete: 'cascade' }),
   ranAt: timestamp('ran_at', { withTimezone: true }).defaultNow().notNull(),
-});
+  /** Set once every agent run of this multi-agent run has settled. */
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+}, (t) => ({
+  prRanAtIdx: index('multi_agent_runs_pr_ran_at_idx').on(t.prId, t.ranAt),
+}));

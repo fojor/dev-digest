@@ -15,6 +15,21 @@ export class InvalidRunRequest extends DomainError {
   }
 }
 
+/** A multi-agent run is already in progress for the PR. */
+export class MultiAgentRunActive extends DomainError {
+  readonly code = 'multi_agent_run_active';
+  constructor(readonly multiAgentRunId: string) {
+    super('A multi-agent review is already running for this pull request', { multi_agent_run_id: multiAgentRunId });
+  }
+}
+
+export class MultiAgentRunNotFound extends DomainError {
+  readonly code = 'multi_agent_run_not_found';
+  constructor() {
+    super('Multi-agent run not found');
+  }
+}
+
 export class FindingNotFound extends DomainError {
   readonly code = 'finding_not_found';
   constructor() {

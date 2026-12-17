@@ -3,8 +3,19 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { RunEvent } from '@devdigest/shared';
 import type { RequestContext } from '../../_shared/context.js';
 import { IdParams } from '../../_shared/schemas.js';
-import { ReviewRunBody, SmartDiffResponseSchema } from './schemas.js';
-import { presentSmartDiff } from './presenter.js';
+import {
+  AgentEstimatesSchema,
+  MultiAgentRunBody,
+  MultiAgentRunDetailSchema,
+  ReviewRunBody,
+  SmartDiffResponseSchema,
+} from './schemas.js';
+import {
+  presentAgentEstimates,
+  presentMultiAgentRun,
+  presentMultiAgentStarted,
+  presentSmartDiff,
+} from './presenter.js';
 import type { ReviewService } from '../application/service.js';
 
 export interface ReviewsRouteDeps {
@@ -20,6 +31,10 @@ export interface ReviewsRouteDeps {
 /**
  * reviews module.
  *   POST   /pulls/:id/review  {agentId} | {all:true}  → run review(s); returns runs
+ *   POST   /pulls/:id/multi-agent-runs {agent_ids}      → start a multi-agent run (409 if one is active)
+ *   GET    /multi-agent-runs/:id                        → header, agent runs, grouped issues, totals
+ *   GET    /multi-agent-runs/:id/events                 → SSE: one `run_done {run_id}` per member run
+ *   GET    /agent-estimates                             → per-agent average time/cost (last 10 done runs)
  *   GET    /runs/:id/events                            → SSE stream of RunEvent (replay-first)
  *   GET    /runs/:id/trace                             → the single-document RunTrace
  *   GET    /pulls/:id/reviews                          → persisted reviews + findings for a PR
@@ -58,6 +73,82 @@ export async function registerReviewsRoutes(
       req.log,
     );
     return { pr_id: req.params.id, runs, reviews };
+  });
+
+  // ---- Multi-agent run: start (all ticked agents in parallel) --------------
+  app.post(
+    '/pulls/:id/multi-agent-runs',
+    {
+      schema: { params: IdParams, body: MultiAgentRunBody },
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    },
+    async (req) => {
+      const { workspaceId } = await context(req);
+      const started = await service.startMultiAgentRun(workspaceId, req.params.id, req.body.agent_ids, req.log);
+      return presentMultiAgentStarted(started);
+    },
+  );
+
+  app.get(
+    '/multi-agent-runs/:id',
+    { schema: { params: IdParams, response: { 200: MultiAgentRunDetailSchema } } },
+    async (req) => {
+      const { workspaceId } = await context(req);
+      return presentMultiAgentRun(await service.multiAgentRun(workspaceId, req.params.id));
+    },
+  );
+
+  // ---- SSE: one multiplexed stream per multi-agent run ----------------------
+  // `run_done {run_id}` once per member run: at once for settled ones, on the
+  // RunBus done signal for running ones. Ends when every member has fired.
+  // The status is read BEFORE the stream opens so an unknown id is a JSON 404.
+  app.get(
+    '/multi-agent-runs/:id/events',
+    { schema: { params: IdParams }, config: { rateLimit: false } },
+    async (req, reply) => {
+      const { workspaceId } = await context(req);
+      const { running, settled } = await service.multiAgentLiveRunIds(workspaceId, req.params.id);
+
+      reply.sse(
+        (async function* () {
+          const fired: string[] = [];
+          let resolve: (() => void) | null = null;
+          const offs = running.map((runId) =>
+            runEvents.onDone(runId, () => {
+              fired.push(runId);
+              resolve?.();
+            }),
+          );
+          let seq = 0;
+          const frame = (runId: string) => ({
+            id: String(++seq),
+            event: 'run_done',
+            data: JSON.stringify({ run_id: runId }),
+          });
+          try {
+            for (const runId of settled) yield frame(runId);
+            let emitted = 0;
+            while (emitted < running.length) {
+              if (fired.length === 0) {
+                await new Promise<void>((r) => (resolve = r));
+                resolve = null;
+                continue;
+              }
+              yield frame(fired.shift()!);
+              emitted += 1;
+            }
+          } finally {
+            for (const off of offs) off();
+          }
+        })(),
+      );
+    },
+  );
+
+  // ---- Per-agent run estimates (averages of the last 10 done runs) ----------
+  app.get('/agent-estimates', { schema: { response: { 200: AgentEstimatesSchema } } }, async (req) => {
+    const { workspaceId } = await context(req);
+    return presentAgentEstimates(await service.agentEstimates(workspaceId));
   });
 
   // ---- SSE: live run events (replay buffer first, then live; ends on done) -

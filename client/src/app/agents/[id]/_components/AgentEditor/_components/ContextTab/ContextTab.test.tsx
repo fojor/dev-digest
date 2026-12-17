@@ -65,7 +65,7 @@ const renderTab = () =>
 
 describe("Agent editor — Context tab", () => {
   it("is the tab after Skills", () => {
-    expect(TABS.map((t) => t.key)).toEqual(["config", "skills", "context", "evals"]);
+    expect(TABS.map((t) => t.key)).toEqual(["config", "skills", "context", "evals", "ci"]);
   });
 
   it("shows the hint, counter and total, and ticking a row PUTs the ordered paths for the active repo", async () => {

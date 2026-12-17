@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../../..');
 const BIN = process.env.AGENT_BROWSER_BIN ?? 'agent-browser';
-const SESSION = 'demo-video';
+const SESSION = process.env.DEMO_VIDEO_SESSION || 'demo-video'; // override when another demo records in parallel
 
 // ---------- args ----------
 const argv = process.argv.slice(2);
@@ -120,6 +120,7 @@ async function probeSideEffect(s) {
   const t = s.timeout ?? DEFAULT_TIMEOUT;
   const target = s.click ?? s.fill ?? s.type;
   if (target !== undefined) await retry(locate(target, 'hover'), t);
+  else if (s.select !== undefined) await retry(['wait', s.select, '--state', 'attached'], t);
   else if (s.upload !== undefined) {
     for (const f of (s.files ?? []).map(fromRoot)) if (!existsSync(f)) throw new Error(`upload file not found: ${f}`);
     await retry(['wait', s.upload, '--state', 'attached'], t);
@@ -133,7 +134,10 @@ async function runStep(s) {
     ab(['open', url(s.open)]);
     if (s.waitText) await retry(['wait', '--text', s.waitText], t);
   } else if (s.waitText !== undefined) {
-    ab(['wait', '--text', s.waitText], { timeout: t + 5000 });
+    // agent-browser's own text wait gives up after ~25 s whatever we pass, so retry up to the step timeout.
+    await retry(['wait', '--text', s.waitText], t);
+  } else if (s.waitFn !== undefined) {
+    ab(['wait', '--fn', s.waitFn, '--timeout', String(t)], { timeout: t + 5000 });
   } else if (s.waitUrl !== undefined) {
     ab(['wait', '--url', s.waitUrl], { timeout: t + 5000 });
   } else if (s.click !== undefined) {
@@ -149,6 +153,10 @@ async function runStep(s) {
     ab(['keyboard', 'type', s.value ?? '']);
   } else if (s.press !== undefined) {
     ab(['press', s.press]);
+  } else if (s.select !== undefined) {
+    try { await retry(['hover', s.select], t); } catch { /* hover is cosmetic */ }
+    await wait(pace.beforeClick);
+    await retry(['select', s.select, s.value ?? '', '--by', s.by ?? 'label'], t);
   } else if (s.upload !== undefined) {
     const files = (s.files ?? []).map(fromRoot);
     for (const f of files) if (!existsSync(f)) throw new Error(`upload file not found: ${f}`);

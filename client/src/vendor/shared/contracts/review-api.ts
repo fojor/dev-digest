@@ -26,6 +26,8 @@ export const ReviewRecord = z.object({
   agent_id: z.string().nullable(),
   run_id: z.string().nullable(),
   agent_name: z.string().nullish(),
+  multi_agent_run_id: z.string().nullish(),
+  agent_deleted: z.boolean().nullish(),
   kind: z.enum(['summary', 'review']),
   verdict: Verdict.nullable(),
   summary: z.string().nullable(),

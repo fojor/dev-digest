@@ -15,6 +15,10 @@ vi.mock("./_components/EvalsTab", () => ({
   EvalsTab: ({ agentId }: { agentId: string }) => <div data-testid="evals-tab">{agentId}</div>,
 }));
 
+vi.mock("./_components/CiTab", () => ({
+  CiTab: ({ agentId }: { agentId: string }) => <div data-testid="ci-tab">{agentId}</div>,
+}));
+
 import { AgentEditor } from "./AgentEditor";
 
 afterEach(cleanup);
@@ -62,6 +66,15 @@ describe("Agent Editor — Evals tab", () => {
     expect(onTab).toHaveBeenCalledWith("evals");
     rerender(withIntl(<AgentEditor agent={AGENT} tab="evals" onTab={onTab} />));
     expect(screen.getByTestId("evals-tab")).toHaveTextContent("ag1");
+  });
+
+  it("offers a CI tab and renders it for ?tab=ci", () => {
+    const onTab = vi.fn();
+    const { rerender } = render(withIntl(<AgentEditor agent={AGENT} tab="config" onTab={onTab} />));
+    fireEvent.click(screen.getByRole("button", { name: /^CI$/ }));
+    expect(onTab).toHaveBeenCalledWith("ci");
+    rerender(withIntl(<AgentEditor agent={AGENT} tab="ci" onTab={onTab} />));
+    expect(screen.getByTestId("ci-tab")).toHaveTextContent("ag1");
   });
 });
 
