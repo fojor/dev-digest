@@ -6,7 +6,14 @@
  * `pick` filter runs on the central directory BEFORE decompression, so
  * unpicked entries (scripts, binaries, large files) are never inflated.
  */
-import { unzipSync } from 'fflate';
+import { unzipSync, zipSync } from 'fflate';
+
+/** Build a zip in memory from `{ path, bytes }` entries (CI export download). */
+export function zipFiles(files: { path: string; bytes: Uint8Array }[]): Uint8Array {
+  const entries: Record<string, Uint8Array> = {};
+  for (const f of files) entries[f.path] = f.bytes;
+  return zipSync(entries);
+}
 
 export interface ArchiveEntry {
   path: string;

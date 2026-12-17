@@ -113,6 +113,8 @@ export class DrizzleSkillStatsReader implements SkillStatsReader {
         and(
           eq(t.agentRuns.agentId, t.agentSkills.agentId),
           gte(t.agentRuns.ranAt, since),
+          // CI runs never write run_skills, so they would lower every skill's pull rate.
+          eq(t.agentRuns.source, 'local'),
           // status is nullable on legacy rows: only an explicit 'running' is unfinished.
           sql`coalesce(${t.agentRuns.status}, '') <> 'running'`,
         ),

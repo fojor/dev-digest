@@ -48,6 +48,7 @@ session. One step = one action. After every action step the runner pauses for
 | upload | `{ "upload": "input[aria-label=\"Skill file\"]", "files": ["docs/skills/api-contract-guard.zip"] }` | CSS selector of the (hidden) file input; repo-relative files |
 | scroll | `{ "scroll": "down", "px": 500 }` | page scroll |
 | scrollTo | `{ "scrollTo": { "text": "Versions" } }` | bring an element into view |
+| select | `{ "select": { "css": "select" }, "value": "fojor/crm" }` | native `<select>`: CSS selector (or a plain CSS string), option by its visible label; mark `sideEffect` when the choice is saved at once (e.g. a policy dropdown) |
 | caption | `{ "caption": "Each skill has its own version history", "hold": 3000 }` | bottom caption bar; stays until the next caption or `captionClear` |
 | captionClear | `{ "captionClear": true }` | remove the caption |
 | pause | `{ "pause": 2000 }` | let the viewer read |

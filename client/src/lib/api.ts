@@ -18,7 +18,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+/** Fetch + error normalization shared by the JSON and blob helpers. */
+async function request(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -57,9 +58,30 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     }
     throw new ApiError(message, res.status, code, details);
   }
+  return res;
+}
 
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await request(path, init);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Parse the file name out of a Content-Disposition header (null when absent). */
+function filenameFrom(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+  return m ? decodeURIComponent(m[1]!.trim()) : null;
+}
+
+/** Like `apiFetch`, but returns the raw body (e.g. a zip) and its suggested file name. */
+export async function apiFetchBlob(
+  path: string,
+  init?: RequestInit
+): Promise<{ blob: Blob; filename: string }> {
+  const res = await request(path, init);
+  const blob = await res.blob();
+  return { blob, filename: filenameFrom(res.headers.get("content-disposition")) ?? "download" };
 }
 
 export const api = {
