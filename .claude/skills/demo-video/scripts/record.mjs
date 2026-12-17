@@ -134,7 +134,8 @@ async function runStep(s) {
     ab(['open', url(s.open)]);
     if (s.waitText) await retry(['wait', '--text', s.waitText], t);
   } else if (s.waitText !== undefined) {
-    ab(['wait', '--text', s.waitText], { timeout: t + 5000 });
+    // agent-browser's own text wait gives up after ~25 s whatever we pass, so retry up to the step timeout.
+    await retry(['wait', '--text', s.waitText], t);
   } else if (s.waitFn !== undefined) {
     ab(['wait', '--fn', s.waitFn, '--timeout', String(t)], { timeout: t + 5000 });
   } else if (s.waitUrl !== undefined) {

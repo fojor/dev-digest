@@ -90,4 +90,11 @@ export const DOMAIN_STATUS: Readonly<Record<string, number>> = {
   eval_diff_unavailable: 422,
   eval_diff_too_large: 422,
   eval_runs_not_comparable: 422,
+  ci_model_not_on_openrouter: 409,
+  ci_workflow_unsafe: 422,
+  ci_replace_not_confirmed: 409,
+  ci_runner_bundle_missing: 409,
+  ci_install_failed: 502,
+  ci_target_unsupported: 400,
+  ci_no_triggers: 422,
 };

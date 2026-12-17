@@ -7,3 +7,4 @@ export * from "./agents";
 export * from "./reviews";
 export * from "./trace";
 export * from "./repo-intel";
+export { ciQueries, useAgentCi, useCiRuns, useCiTarget, useCiPreview, useCiWorkflowCheck, useCiInstall, useCiZip, useCiSync } from "./ci";

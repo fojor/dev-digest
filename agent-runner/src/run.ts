@@ -7,7 +7,7 @@ import { resolvePrContext, type CiEnv } from './context.js';
 import { parseUnifiedDiff, stripIgnoredFiles } from './diff.js';
 import { fetchPrDiff, postGithubReview, postPrComment, type FetchLike } from './github.js';
 import { buildResultArtifact } from './artifact.js';
-import { RunnerError } from './errors.js';
+import { RunnerError, redact } from './errors.js';
 
 /**
  * `runCi` — the runner's single orchestration entry point (T8). Mirrors the
@@ -89,6 +89,14 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
   const fetchDiffImpl = deps.fetchDiff ?? fetchPrDiff;
 
   try {
+    // 0. The key must exist before anything else runs: a missing secret fails
+    //    the check with a clear reason and posts nothing (AC27).
+    if (!deps.env.OPENROUTER_API_KEY) {
+      throw new RunnerError(
+        'OPENROUTER_API_KEY is not set — add it to the repository Actions secrets',
+      );
+    }
+
     // 1. Load + validate the manifest BEFORE it is used for anything (AC-20).
     const manifest = loadManifest(deps.devdigestDir, { readFile, readDir });
     const skills = loadSkillBodies(deps.devdigestDir, manifest.skills, readFile);
@@ -144,7 +152,13 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       costUsd: outcome.costUsd,
       durationMs,
       agent: manifest.name,
+      agentVersion: manifest.version,
+      model: manifest.model,
+      repository: `${ctx.owner}/${ctx.repo}`,
       prNumber: ctx.prNumber,
+      commitSha: ctx.headSha,
+      verdict: payload.event,
+      blockers,
     });
     writeFile(deps.resultPath, `${JSON.stringify(artifact, null, 2)}\n`);
 
@@ -167,7 +181,10 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
   } catch (err) {
     // Hard-fail (Q5): non-zero exit, nothing posted, no artifact, no synthetic
     // review skeleton — regardless of which stage above threw.
-    const message = err instanceof Error ? err.message : String(err);
+    const message = redact(err instanceof Error ? err.message : String(err), [
+      deps.env.OPENROUTER_API_KEY,
+      deps.env.GITHUB_TOKEN,
+    ]);
     return { exitCode: 1, artifact: null, posted: null, error: message };
   }
 }

@@ -10,10 +10,11 @@ import { Button, Dropdown, ErrorState, Skeleton, Icon, Badge } from "@devdigest/
 import { AppShell } from "@/components/app-shell";
 import { AgentCard } from "@/app/agents/_components/AgentCard";
 import { AgentEditor } from "../AgentEditor";
+import { TABS } from "../AgentEditor/constants";
 import { useAgents, useAgent, useUpdateAgent } from "@/lib/hooks/agents";
 import { ApiError } from "@/lib/api";
 
-const VALID_TABS = ["config", "skills", "context", "evals"];
+const VALID_TABS = TABS.map((tb) => tb.key);
 
 export function AgentDetailView() {
   const t = useTranslations("agents");

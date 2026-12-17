@@ -7,6 +7,7 @@ import { RunnerError } from './errors.js';
 
 const VALID_MANIFEST_YAML = `
 name: "Security Reviewer"
+version: 2
 provider: "openrouter"
 model: "deepseek/deepseek-v4-flash"
 system_prompt: "Review this PR for security issues."
@@ -38,11 +39,23 @@ describe('manifest loading + validation (AC-20)', () => {
     expect(manifest.ci_fail_on).toBe('critical');
   });
 
+  it('AC6/NFR11: carries the exported version, and a manifest without one is rejected', () => {
+    writeFileSync(path.join(dir, 'agents', 'a.yaml'), VALID_MANIFEST_YAML);
+    expect(loadManifest(dir).version).toBe(2);
+
+    writeFileSync(
+      path.join(dir, 'agents', 'a.yaml'),
+      VALID_MANIFEST_YAML.replace('version: 2\n', ''),
+    );
+    expect(() => loadManifest(dir)).toThrow(/failed validation/i);
+  });
+
   it('fails clearly when the manifest fails schema validation (bad ci_fail_on)', () => {
     writeFileSync(
       path.join(dir, 'agents', 'bad.yaml'),
       `
 name: "Bad Agent"
+version: 1
 model: "gpt-4.1"
 system_prompt: "review"
 ci_fail_on: "sometimes"

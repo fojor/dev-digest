@@ -46,7 +46,7 @@ session. One step = one action. After every action step the runner pauses for
 | fill | `{ "fill": { "placeholder": "Search skills…" }, "value": "contract" }` | sets the value at once |
 | type | `{ "type": { "placeholder": "Search skills…" }, "value": "contract" }` | clicks, then types with real keystrokes — looks better on video |
 | press | `{ "press": "Escape" }` | any key: `Enter`, `Tab`, `Alt+ArrowUp` |
-| select | `{ "select": "select[aria-label=\"Pull request\"]", "value": "#2 · Fix auth" }` | native `<select>` by CSS selector; `value` = visible option label (`"by": "value"` to match the value attribute) |
+| select | `{ "select": "select[aria-label=\"Pull request\"]", "value": "#2 · Fix auth" }` | native `<select>` by CSS selector; `value` = visible option label (`"by": "value"` to match the value attribute); mark `sideEffect` when the choice is saved at once (e.g. a policy dropdown) |
 | upload | `{ "upload": "input[aria-label=\"Skill file\"]", "files": ["docs/skills/api-contract-guard.zip"] }` | CSS selector of the (hidden) file input; repo-relative files |
 | scroll | `{ "scroll": "down", "px": 500 }` | page scroll |
 | scrollTo | `{ "scrollTo": { "text": "Versions" } }` | bring an element into view |

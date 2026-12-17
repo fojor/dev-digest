@@ -162,6 +162,13 @@
       "when": 1797340623913,
       "tag": "0022_icy_dust",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797340664753,
+      "tag": "0023_vengeful_ego",
+      "breakpoints": true
     }
   ]
 }
