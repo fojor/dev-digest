@@ -79,13 +79,17 @@ describe("useCiZip", () => {
     const { result } = renderHook(() => useCiZip("a1"), { wrapper });
     const out = await act(() => result.current.mutateAsync(request));
     expect(out.filename).toBe("devdigest-ci-api.zip");
-    // jsdom's Blob has no .text(); read it through the FileReader it does implement.
-    const text = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(reader.error);
-      reader.readAsText(out.blob);
-    });
+    // The blob comes from Node's Response, not from jsdom: on Node 22 jsdom's FileReader rejects it
+    // ("not of type 'Blob'"), so read it with its own text(), falling back to FileReader where it has none.
+    const text =
+      typeof out.blob.text === "function"
+        ? await out.blob.text()
+        : await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsText(out.blob);
+          });
     expect(text).toBe("zipbytes");
   });
 });
