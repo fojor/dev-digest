@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Badge, Icon, CircularScore, type IconName } from "@devdigest/ui";
 import type { RunSummary, PrCommit } from "@devdigest/shared";
@@ -91,8 +92,11 @@ export function RunHistory({
   onOpenTrace,
   onGoToReview,
   onDelete,
+  multiAgentHref,
 }: {
   runs: RunSummary[];
+  /** Href of the multi-agent results page for a grouped run (AC40). */
+  multiAgentHref?: (multiAgentRunId: string) => string;
   commits?: PrCommit[];
   /** Open the trace + log drawer for a run (the logs icon). */
   onOpenTrace: (runId: string) => void;
@@ -188,6 +192,14 @@ export function RunHistory({
                 >
                   {r.error}
                 </div>
+              )}
+              {r.multi_agent_run_id && multiAgentHref && (
+                <Link
+                  href={multiAgentHref(r.multi_agent_run_id)}
+                  style={{ fontSize: 12, color: "var(--accent)", textDecoration: "underline" }}
+                >
+                  {t("timeline.openMultiAgent")}
+                </Link>
               )}
               {settled && (
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>

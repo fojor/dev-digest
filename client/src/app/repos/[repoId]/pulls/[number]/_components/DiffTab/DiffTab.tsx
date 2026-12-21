@@ -14,7 +14,7 @@ import { usePrComments, useCreatePrComment, usePrReviews, usePrSmartDiff, useFin
 import { useEvalCaseLinks } from "@/lib/hooks/eval";
 import { notify } from "@/lib/toast";
 import type { PrFile, SmartDiffRole } from "@devdigest/shared";
-import { FindingCard } from "../FindingCard";
+import { FindingCard } from "@/components/finding-card";
 import { DiffGroupHeader } from "./_components/DiffGroupHeader";
 import { OrderToggle } from "./_components/OrderToggle";
 import { COLLAPSED_ROLES, ROLE_COLOR, ROLE_LABEL_KEY, type DiffOrder } from "./constants";

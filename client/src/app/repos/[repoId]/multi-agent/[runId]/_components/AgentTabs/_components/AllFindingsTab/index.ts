@@ -1,0 +1,1 @@
+export { AllFindingsTab } from "./AllFindingsTab";

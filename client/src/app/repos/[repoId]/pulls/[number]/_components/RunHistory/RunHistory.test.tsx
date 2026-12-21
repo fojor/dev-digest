@@ -92,3 +92,23 @@ describe("RunHistory — tokens & cost", () => {
     expect(screen.queryByText("—")).not.toBeInTheDocument();
   });
 });
+
+describe("RunHistory — multi-agent link (AC40)", () => {
+  function renderLinked(runs: RunSummary[]) {
+    return render(
+      <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+        <RunHistory runs={runs} onOpenTrace={() => {}} multiAgentHref={(id) => `/repos/r1/multi-agent/${id}`} />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("links only grouped runs to the results page", () => {
+    renderLinked([
+      run({ run_id: "g", multi_agent_run_id: "m1" }),
+      run({ run_id: "s", multi_agent_run_id: null }),
+    ]);
+    const links = screen.getAllByRole("link", { name: "Open multi-agent results" });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/repos/r1/multi-agent/m1");
+  });
+});

@@ -138,6 +138,47 @@ export interface CommitFilesPayload {
   base: string;
   message: string;
   files: CommitFile[];
+  /** Paths to delete in the same commit (e.g. a replaced agent's files). */
+  deletePaths?: string[];
+  /** Rebuild `branch` on the current `base` head (force update) instead of fast-forwarding. */
+  resetToBase?: boolean;
+}
+
+/** Repository facts the CI export needs. */
+export interface RepoInfo {
+  defaultBranch: string;
+  visibility: 'public' | 'private' | 'internal' | 'unknown';
+}
+
+/** State of a pull request (export-PR tracking). */
+export type PullState = 'open' | 'closed' | 'merged';
+
+/** One GitHub Actions workflow run (list view). */
+export interface WorkflowRunMeta {
+  id: number;
+  attempt: number;
+  status: string;
+  conclusion: string | null;
+  headSha: string;
+  repoFullName: string;
+  prNumbers: number[];
+  htmlUrl: string;
+  createdAt: string;
+  runStartedAt: string | null;
+  updatedAt: string;
+}
+
+/** Result of reading one file from a run's artifact. */
+export type RunArtifactRead =
+  | { kind: 'ok'; text: string }
+  | { kind: 'missing' }
+  | { kind: 'too_large' };
+
+/** One entry of a repository directory listing. */
+export interface DirectoryEntry {
+  name: string;
+  path: string;
+  type: 'file' | 'dir';
 }
 
 /** A pull request GitHub associates with a commit (merged or not). */
@@ -167,7 +208,7 @@ export interface GitHubClient {
     n: number,
     input: CreateReviewCommentInput,
   ): Promise<PrReviewComment>;
-  openPullRequest(repo: RepoRef, payload: OpenPrPayload): Promise<{ url: string }>;
+  openPullRequest(repo: RepoRef, payload: OpenPrPayload): Promise<{ url: string; number: number }>;
   /**
    * Commit `files` onto `branch` as ONE atomic commit (Git Data API: blobs →
    * tree → commit → ref). Creates the branch from `base` if missing, else
@@ -175,7 +216,40 @@ export interface GitHubClient {
    */
   commitFiles(repo: RepoRef, payload: CommitFilesPayload): Promise<{ branch: string }>;
   /** The open PR whose head is `branch`, if any (so re-publish reuses it). */
-  findOpenPr(repo: RepoRef, branch: string): Promise<{ url: string } | null>;
+  findOpenPr(repo: RepoRef, branch: string): Promise<{ url: string; number: number } | null>;
+  /** Default branch and visibility of a repository. */
+  getRepoInfo(repo: RepoRef): Promise<RepoInfo>;
+  /**
+   * Names (never values) of the repository's Actions secrets; `null` when the
+   * token may not list them (403/404) — status unknown.
+   */
+  listActionsSecretNames(repo: RepoRef): Promise<string[] | null>;
+  /** Entries of a directory on the default branch; empty when it does not exist. */
+  listDirectory(repo: RepoRef, path: string, ref?: string): Promise<DirectoryEntry[]>;
+  /** UTF-8 text of a file (size-capped); `null` when missing or too large. */
+  readTextFile(repo: RepoRef, path: string, maxBytes: number, ref?: string): Promise<string | null>;
+  /** Open / closed / merged state of a pull request. */
+  getPullState(repo: RepoRef, n: number): Promise<PullState>;
+  /** Completed `pull_request` runs of a workflow file created at/after `createdAfter`, oldest first. */
+  listWorkflowRuns(
+    repo: RepoRef,
+    workflowFile: string,
+    opts: { createdAfter: string | null; limit: number },
+  ): Promise<WorkflowRunMeta[]>;
+  /** Browser URL of the named job in a run attempt; `null` if the job is not found. */
+  getRunJobUrl(repo: RepoRef, runId: number, attempt: number, jobName: string): Promise<string | null>;
+  /**
+   * Read `fileName` from the zip artifact `artifactName` of a run. Rejects by
+   * the artifact's reported size before downloading; an entry larger than
+   * `maxBytes` is `too_large`.
+   */
+  readRunArtifactFile(
+    repo: RepoRef,
+    runId: number,
+    artifactName: string,
+    fileName: string,
+    maxBytes: number,
+  ): Promise<RunArtifactRead>;
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
   /** Issues GitHub itself links as closed by this PR (GraphQL closingIssuesReferences). */
   listClosingIssues(repo: RepoRef, n: number): Promise<{ owner: string; name: string; number: number }[]>;

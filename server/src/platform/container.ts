@@ -62,7 +62,9 @@ import type { SkillStatsReader, SkillsRepository, SkillsUnitOfWork } from '../mo
 import { DrizzleSkillsRepository } from '../modules/skills/infrastructure/skills.repository.js';
 import { DrizzleSkillsUnitOfWork } from '../modules/skills/infrastructure/skills.uow.js';
 import { DrizzleSkillStatsReader } from '../modules/skills/infrastructure/skills-stats.reader.js';
-import { type ArchiveReader, FflateArchiveReader } from '../adapters/archive/index.js';
+import { type ArchiveReader, FflateArchiveReader, zipFiles } from '../adapters/archive/index.js';
+import { type YamlCodec, createYamlCodec } from '../adapters/yaml/index.js';
+import { type RunnerBundle, createRunnerBundle } from '../adapters/runner-bundle/index.js';
 import { ReviewRepository } from '../modules/reviews/infrastructure/review.repository.js';
 import { ReviewService } from '../modules/reviews/application/service.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
@@ -183,6 +185,8 @@ export class Container {
   private _projectContextService?: ProjectContextService;
   private _blastService?: BlastService;
   private _briefService?: BriefService;
+  private _ciYaml?: YamlCodec;
+  private _ciRunnerBundle?: RunnerBundle;
 
   constructor(
     config: AppConfig,
@@ -390,6 +394,21 @@ export class Container {
       },
     });
     return this._evalExecutor;
+  }
+
+  // ---- CI export: adapters for the ci module (its index.ts wires the services) ----
+
+  get ciYaml(): YamlCodec {
+    return (this._ciYaml ??= createYamlCodec());
+  }
+
+  get ciZip(): { zip(files: { path: string; bytes: Uint8Array }[]): Uint8Array } {
+    return { zip: zipFiles };
+  }
+
+  /** The built agent-runner; the bytes are cached after the first read. */
+  get ciRunnerBundle(): RunnerBundle {
+    return (this._ciRunnerBundle ??= createRunnerBundle(this.config.ciRunnerDir));
   }
 
   /** PR intent classification (M3): one instance, shared by the intent routes and review runs. */

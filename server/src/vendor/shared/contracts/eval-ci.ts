@@ -57,14 +57,6 @@ export type ComposeReviewPreview = z.infer<typeof ComposeReviewPreview>;
 export const CiTarget = z.enum(['gha', 'circle', 'jenkins', 'cli']);
 export type CiTarget = z.infer<typeof CiTarget>;
 
-/** One generated file in the CI bundle (path + editable contents). */
-export const CiFile = z.object({
-  path: z.string(),
-  contents: z.string(),
-  editable: z.boolean().default(true),
-});
-export type CiFile = z.infer<typeof CiFile>;
-
 /**
  * AgentManifest — the agent contract shared by the studio and the CI runner.
  *
@@ -75,6 +67,8 @@ export type CiFile = z.infer<typeof CiFile>;
  */
 export const AgentManifest = z.object({
   name: z.string().min(1),
+  /** Agent version at export time (shown as "exported vN" in the studio). */
+  version: z.number().int().positive(),
   provider: Provider.default('openrouter'),
   model: z.string().min(1),
   system_prompt: z.string(),
@@ -94,72 +88,37 @@ export type AgentManifest = z.infer<typeof AgentManifest>;
 /** Caller-facing input type — `.default()` fields stay optional. */
 export type AgentManifestInput = z.input<typeof AgentManifest>;
 
-/** Request body for `POST /agents/:id/export-ci`. */
-export const CiExportInput = z.object({
-  repo: z.string().min(1), // "owner/name"
-  target: CiTarget.default('gha'),
-  /** "open_pr" opens a PR with the files; "files" just returns/persists them. */
-  action: z.enum(['open_pr', 'files']).default('open_pr'),
-  post_as: z.enum(['github_review', 'pr_comment', 'none']).default('github_review'),
-  triggers: z.array(z.string()).default(['opened', 'synchronize', 'reopened']),
-  base: z.string().default('main'),
-});
-export type CiExportInput = z.infer<typeof CiExportInput>;
-/** Caller-facing input type — `.default()` fields stay optional (web hooks). */
-export type CiExportInputBody = z.input<typeof CiExportInput>;
-
-/** A persisted CI installation (mirrors `ci_installations`). */
-export const CiInstallation = z.object({
-  id: z.string(),
-  agent_id: z.string(),
-  repo: z.string(),
-  target_type: CiTarget,
-  installed_at: z.string(),
-});
-export type CiInstallation = z.infer<typeof CiInstallation>;
-
-/** Response of `POST /agents/:id/export-ci`. */
-export const CiExport = z.object({
-  installation: CiInstallation,
-  files: z.array(CiFile),
-  pr_url: z.string().nullable(),
-});
-export type CiExport = z.infer<typeof CiExport>;
-
-export const CiRunStatus = z.enum(['succeeded', 'failed', 'no_findings', 'running']);
-export type CiRunStatus = z.infer<typeof CiRunStatus>;
-
-/** A CI run row (mirrors `ci_runs`) — ingested from GitHub Actions artifacts. */
-export const CiRun = z.object({
-  id: z.string(),
-  ci_installation_id: z.string().nullable(),
-  pr_number: z.number().int().nullable(),
-  ran_at: z.string().nullable(),
-  status: z.string().nullable(),
-  findings_count: z.number().int().nullable(),
-  cost_usd: z.number().nullable(),
-  github_url: z.string().nullable(),
-  source: z.string().nullable(),
-  agent: z.string().nullish(),
-  duration_s: z.number().nullish(),
-});
-export type CiRun = z.infer<typeof CiRun>;
+/** Largest result file the studio accepts (AC29): 1 MB. */
+export const CI_RESULT_MAX_BYTES = 1_048_576;
 
 /**
- * The artifact shape uploaded by the CI action (`devdigest-result.json`).
- * Ingested back on refresh to populate `ci_runs` (L06).
+ * The result file v1 uploaded by the CI runner (`devdigest-result.json`).
+ * The studio fetches it from the run's artifact and records it only when
+ * repository, PR, commit and agent match (AC29). `.strict()`: an unknown key
+ * fails the format. There is deliberately no secret-bearing field.
  */
-export const CiResultArtifact = z.object({
-  findings_count: z.number().int(),
-  critical: z.number().int().nullish(),
-  warning: z.number().int().nullish(),
-  suggestion: z.number().int().nullish(),
-  cost_usd: z.number().nullable(),
-  duration_ms: z.number().int().nullish(),
-  agent: z.string(),
-  version: z.string().nullish(),
-  pr_number: z.number().int().nullish(),
-});
+export const CiResultArtifact = z
+  .object({
+    schema_version: z.literal(1),
+    /** "owner/name" */
+    repository: z.string().min(1),
+    pr_number: z.number().int().positive(),
+    commit_sha: z.string().regex(/^[0-9a-f]{40}$/),
+    /** Manifest name of the agent that ran. */
+    agent: z.string().min(1),
+    agent_version: z.number().int().positive(),
+    model: z.string().min(1),
+    runner_version: z.string().min(1),
+    verdict: z.enum(['APPROVE', 'REQUEST_CHANGES', 'COMMENT']),
+    blockers: z.number().int().nonnegative(),
+    findings_count: z.number().int().nonnegative(),
+    critical: z.number().int().nonnegative(),
+    warning: z.number().int().nonnegative(),
+    suggestion: z.number().int().nonnegative(),
+    cost_usd: z.number().nonnegative().nullable(),
+    duration_ms: z.number().int().nonnegative(),
+  })
+  .strict();
 export type CiResultArtifact = z.infer<typeof CiResultArtifact>;
 
 // ===========================================================================

@@ -34,7 +34,20 @@ export class ReviewRunExecutor {
     repo: RepoCoordinates,
     jobs: { agent: ReviewAgent; runId: string }[],
     logger?: Logger,
+    opts: { multiAgentRunId?: string } = {},
   ): Promise<void> {
+    // Written once every agent run settled (also on the pre-work failure path),
+    // so the multi-agent run records its wall-clock end.
+    const completeMultiAgent = async () => {
+      if (!opts.multiAgentRunId) return;
+      await this.repo.completeMultiAgentRun(opts.multiAgentRunId, new Date()).catch((err: unknown) => {
+        logger?.error(
+          { multiAgentRunId: opts.multiAgentRunId, err: (err as Error)?.message },
+          'review: could not record multi-agent run completion',
+        );
+      });
+    };
+
     // ONE logger fanned out over every queued run: shared pre-work (diff +
     // intent) is streamed into each target agent's Live Log and persisted into
     // each run's trace. Per-agent work below narrows it to a single run.
@@ -76,13 +89,28 @@ export class ReviewRunExecutor {
     } catch (err) {
       runLog.error(`Failed to load PR diff: ${(err as Error).message}`);
       await failAll(`Failed to load PR diff: ${(err as Error).message}`);
+      await completeMultiAgent();
+      return;
+    }
+    // An empty diff is a load failure, not a clean PR: loadDiff swallows a git
+    // error (e.g. the head commit is not in the clone yet) and falls back to
+    // pr_files, which a freshly opened PR may not have. Reviewing nothing would
+    // report "approve" on code no agent saw (E4).
+    if (diff.files.length === 0) {
+      const msg =
+        `PR diff is empty — neither the local clone (head ${pull.headSha.slice(0, 7)}) nor the stored ` +
+        'file list has any changes to review. Open the PR page or refresh the repository, then run again.';
+      runLog.error(msg);
+      await failAll(msg);
+      await completeMultiAgent();
       return;
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
 
     const intent = await this.resolveIntent(workspaceId, pull, runLog, logger);
 
-    for (const { agent, runId } of jobs) {
+    // All agents run at the same time; one failure or cancel never stops the others.
+    const runJob = async ({ agent, runId }: { agent: ReviewAgent; runId: string }) => {
       const agentStart = Date.now();
       logger?.info(
         { runId, agent: agent.name, provider: agent.provider, model: agent.model, prId: pull.id },
@@ -109,7 +137,9 @@ export class ReviewRunExecutor {
           `review: agent "${agent.name}" ${cancelled ? 'cancelled' : 'failed'}`,
         );
       }
-    }
+    };
+    await Promise.allSettled(jobs.map(runJob));
+    await completeMultiAgent();
   }
 
   /**

@@ -71,6 +71,12 @@ export interface Review {
   score: number | null;
   model: string | null;
   createdAt: Date;
+  /** Run-time agent name snapshot (from the review's agent run); absent for legacy rows. */
+  agentName?: string | null;
+  /** True when the agent was deleted after the run. */
+  agentDeleted?: boolean;
+  /** Multi-agent run the review's agent run belongs to. */
+  multiAgentRunId?: string | null;
 }
 
 /** A persisted finding of a review (with the accept/dismiss decision). */
@@ -140,6 +146,10 @@ export interface NewAgentRun {
   prId: string;
   provider: string | null;
   model: string | null;
+  /** Agent name at run start (snapshot; survives rename and delete). */
+  agentName: string;
+  /** Set for a member of a multi-agent run. */
+  multiAgentRunId?: string | null;
 }
 
 /** The final state of an agent run. */

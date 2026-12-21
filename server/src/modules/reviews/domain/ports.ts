@@ -28,6 +28,13 @@ import type {
   RunContextSkip,
   RunSkillRecord,
 } from './types.js';
+import type {
+  AgentRunSample,
+  CreateMultiAgentRunInput,
+  CreateMultiAgentRunResult,
+  MultiAgentMemberRun,
+  MultiAgentRunRecord,
+} from './multi-agent/types.js';
 
 /** Persistence port for reviews, findings, agent runs and their traces. */
 export interface ReviewsRepository {
@@ -69,6 +76,26 @@ export interface ReviewsRepository {
   /** Record the skills the run's prompt contained (one row each). No-op for []. */
   recordRunSkills(runId: string, skills: RunSkillRecord[]): Promise<void>;
   getRunTrace(runId: string): Promise<RunTrace | undefined>;
+
+  // ---- multi-agent runs ----
+  /**
+   * Atomically: refuse (`active`) when a multi-agent run of the PR still has a
+   * running agent run, else create the multi-agent run and one running agent
+   * run per agent.
+   */
+  createMultiAgentRunUnlessActive(input: CreateMultiAgentRunInput): Promise<CreateMultiAgentRunResult>;
+  completeMultiAgentRun(id: string, at: Date): Promise<void>;
+  /** Workspace-scoped (through the PR); undefined when absent. */
+  getMultiAgentRun(workspaceId: string, id: string): Promise<MultiAgentRunRecord | undefined>;
+  /** Member agent runs in creation order, with their review and findings. */
+  multiAgentMembers(id: string): Promise<MultiAgentMemberRun[]>;
+  /** Per agent: the last 10 done runs with a known duration (any PR). */
+  agentRunSamples(workspaceId: string): Promise<AgentRunSample[]>;
+  /** The multi-agent run the review's agent run belongs to, if any. */
+  multiAgentRunIdForReview(reviewId: string): Promise<string | null>;
+  /** Stamp several findings in one statement (accept clears dismiss and vice versa). */
+  setFindingsAccepted(ids: string[], at: Date | null): Promise<void>;
+  setFindingsDismissed(ids: string[], at: Date | null): Promise<void>;
 }
 
 /** Agents port: which agents to run (backed by container.agentsRepo). */

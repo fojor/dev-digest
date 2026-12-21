@@ -15,6 +15,15 @@ import { ReviewRunExecutor } from './run-executor.js';
 import { actOnFinding as actOnFindingImpl } from './findings.js';
 import { reviewToDto } from './helpers.js';
 import { smartDiffForPull } from './smart-diff.js';
+import {
+  agentEstimates as agentEstimatesImpl,
+  getMultiAgentRunView,
+  multiAgentLiveRunIds as multiAgentLiveRunIdsImpl,
+  startMultiAgentRun as startMultiAgentRunImpl,
+  type AgentEstimateEntry,
+  type MultiAgentRunView,
+  type MultiAgentStarted,
+} from './multi-agent.js';
 import type { SmartDiffView } from '../domain/smart-diff/types.js';
 
 // Re-export DTO types + converters for backward-compatible imports from
@@ -132,6 +141,7 @@ export class ReviewService {
         prId,
         provider: agent.provider,
         model: agent.model,
+        agentName: agent.name,
       });
       runs.push({ run_id: runId, agent_id: agent.id, agent_name: agent.name });
       jobs.push({ agent, runId });
@@ -144,6 +154,40 @@ export class ReviewService {
     });
 
     return { runs, reviews: [] };
+  }
+
+  // ===========================================================================
+  // Multi-agent runs
+  // ===========================================================================
+
+  /** Start one multi-agent run for the ticked agents (all run in parallel). */
+  startMultiAgentRun(
+    workspaceId: string,
+    prId: string,
+    agentIds: string[],
+    logger?: Logger,
+  ): Promise<MultiAgentStarted> {
+    return startMultiAgentRunImpl(
+      { repo: this.repo, agents: this.agents },
+      this.executor,
+      workspaceId,
+      prId,
+      agentIds,
+      logger,
+    );
+  }
+
+  multiAgentRun(workspaceId: string, id: string): Promise<MultiAgentRunView> {
+    return getMultiAgentRunView(this.repo, workspaceId, id);
+  }
+
+  agentEstimates(workspaceId: string): Promise<AgentEstimateEntry[]> {
+    return agentEstimatesImpl(this.repo, workspaceId);
+  }
+
+  /** Which member runs of a multi-agent run are still running vs settled (live status). */
+  multiAgentLiveRunIds(workspaceId: string, id: string): Promise<{ running: string[]; settled: string[] }> {
+    return multiAgentLiveRunIdsImpl(this.repo, workspaceId, id);
   }
 
   /**
@@ -217,7 +261,8 @@ export class ReviewService {
     const rows = await this.repo.reviewsForPull(prId);
     const names = new Map<string, string>();
     for (const { review } of rows) {
-      if (review.agentId && !names.has(review.agentId)) {
+      // The run-time snapshot wins; look the agent up only for legacy rows without one.
+      if (!review.agentName && review.agentId && !names.has(review.agentId)) {
         const a = await this.agents.getById(workspaceId, review.agentId);
         if (a) names.set(review.agentId, a.name);
       }

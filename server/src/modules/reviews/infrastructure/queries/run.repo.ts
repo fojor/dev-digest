@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { Db } from '../../../../db/client.js';
 import * as t from '../../../../db/schema.js';
 import type { RunSummary, RunTrace } from '@devdigest/shared';
@@ -51,7 +51,8 @@ export async function listRunsForPull(
   return rows.map(({ run, agentName }) => ({
     run_id: run.id,
     agent_id: run.agentId,
-    agent_name: agentName ?? null,
+    agent_name: run.agentName ?? agentName ?? null,
+    multi_agent_run_id: run.multiAgentRunId,
     provider: run.provider,
     model: run.model,
     status: run.status,
@@ -105,7 +106,10 @@ export async function cancelRunIfRunning(db: Db, runId: string): Promise<boolean
 export async function reapStaleRunningRuns(db: Db): Promise<number> {
   const rows = await db
     .update(t.agentRuns)
-    .set({ status: 'failed' })
+    .set({
+      status: 'failed',
+      error: sql`coalesce(${t.agentRuns.error}, 'Interrupted: the server restarted while this run was in progress')`,
+    })
     .where(eq(t.agentRuns.status, 'running'))
     .returning({ id: t.agentRuns.id });
   return rows.length;
@@ -122,6 +126,8 @@ export async function createAgentRun(
     prId: string;
     provider: string | null;
     model: string | null;
+    agentName: string;
+    multiAgentRunId?: string | null;
   },
 ): Promise<string> {
   const [row] = await db
@@ -129,6 +135,8 @@ export async function createAgentRun(
     .values({
       workspaceId: values.workspaceId,
       agentId: values.agentId,
+      agentName: values.agentName,
+      multiAgentRunId: values.multiAgentRunId ?? null,
       prId: values.prId,
       provider: values.provider,
       model: values.model,
